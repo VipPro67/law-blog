@@ -22,7 +22,7 @@ export default function PostsListClient({ posts, showViewToggle = true }) {
             <div key={post.id} className="news-card">
               <div 
                 className="news-image" 
-                style={{ backgroundImage: `url('${post.thumbnail || 'https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=600'}')` }}
+                style={{ backgroundImage: `url('${post.thumbnail}')` }}
               >
                 <span className="news-category">{post.category?.name}</span>
               </div>

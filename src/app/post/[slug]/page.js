@@ -4,29 +4,77 @@ import { db } from '@/lib/db';
 import { ChevronRight, Calendar, Tag, Phone, ArrowLeft } from 'lucide-react';
 import ViewTracker from '@/components/ViewTracker';
 
+export const revalidate = 300; // Revalidate every 5 minutes (ISR)
+
+export async function generateStaticParams() {
+  try {
+    const posts = await db.post.findMany({
+      where: { published: true },
+      select: { slug: true }
+    });
+    return posts.map((p) => ({
+      slug: p.slug,
+    }));
+  } catch (error) {
+    console.error("Failed to generate static params:", error);
+    return [];
+  }
+}
+
 export default async function PostDetailPage({ params }) {
   const resolvedParams = await params;
   const { slug } = resolvedParams;
 
   const post = await db.post.findUnique({
     where: { slug },
-    include: { category: true }
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      summary: true,
+      content: true,
+      thumbnail: true,
+      views: true,
+      createdAt: true,
+      published: true,
+      category: {
+        select: {
+          name: true,
+          slug: true
+        }
+      }
+    }
   });
 
   if (!post || !post.published) {
     notFound();
   }
 
-  // Fetch sidebar data
-  const categories = await db.category.findMany({ orderBy: { name: 'asc' } });
-  const otherPosts = await db.post.findMany({
-    where: {
-      published: true,
-      NOT: { id: post.id }
-    },
-    take: 5,
-    orderBy: { createdAt: 'desc' }
-  });
+  // Fetch sidebar data in parallel
+  const [categories, otherPosts] = await Promise.all([
+    db.category.findMany({
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
+      orderBy: { name: 'asc' }
+    }),
+    db.post.findMany({
+      where: {
+        published: true,
+        NOT: { id: post.id }
+      },
+      take: 5,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' }
+    })
+  ]);
 
   return (
     <div style={{ backgroundColor: '#f8fafc', padding: '60px 0' }}>

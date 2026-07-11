@@ -15,43 +15,75 @@ export default async function AllPostsPage({ searchParams }) {
   
   try {
     if (search) {
-      totalPosts = await db.post.count({
-        where: {
-          published: true,
-          OR: [
-            { title: { contains: search } },
-            { content: { contains: search } },
-            { summary: { contains: search } },
-          ],
-        },
-      });
-
-      posts = await db.post.findMany({
-        where: {
-          published: true,
-          OR: [
-            { title: { contains: search } },
-            { content: { contains: search } },
-            { summary: { contains: search } },
-          ],
-        },
-        include: { category: true },
-        orderBy: { createdAt: 'desc' },
-        skip: (currentPage - 1) * POSTS_PER_PAGE,
-        take: POSTS_PER_PAGE,
-      });
+      const [count, list] = await Promise.all([
+        db.post.count({
+          where: {
+            published: true,
+            OR: [
+              { title: { contains: search, mode: 'insensitive' } },
+              { content: { contains: search, mode: 'insensitive' } },
+              { summary: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+        }),
+        db.post.findMany({
+          where: {
+            published: true,
+            OR: [
+              { title: { contains: search, mode: 'insensitive' } },
+              { content: { contains: search, mode: 'insensitive' } },
+              { summary: { contains: search, mode: 'insensitive' } },
+            ],
+          },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            summary: true,
+            thumbnail: true,
+            createdAt: true,
+            category: {
+              select: {
+                name: true,
+                slug: true
+              }
+            }
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: (currentPage - 1) * POSTS_PER_PAGE,
+          take: POSTS_PER_PAGE,
+        })
+      ]);
+      totalPosts = count;
+      posts = list;
     } else {
-      totalPosts = await db.post.count({
-        where: { published: true },
-      });
-
-      posts = await db.post.findMany({
-        where: { published: true },
-        include: { category: true },
-        orderBy: { createdAt: 'desc' },
-        skip: (currentPage - 1) * POSTS_PER_PAGE,
-        take: POSTS_PER_PAGE,
-      });
+      const [count, list] = await Promise.all([
+        db.post.count({
+          where: { published: true },
+        }),
+        db.post.findMany({
+          where: { published: true },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            summary: true,
+            thumbnail: true,
+            createdAt: true,
+            category: {
+              select: {
+                name: true,
+                slug: true
+              }
+            }
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: (currentPage - 1) * POSTS_PER_PAGE,
+          take: POSTS_PER_PAGE,
+        })
+      ]);
+      totalPosts = count;
+      posts = list;
     }
   } catch (error) {
     console.error("Failed to load posts:", error);

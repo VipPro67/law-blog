@@ -18,20 +18,46 @@ export default async function HomePage() {
   let categoriesWithPosts = [];
 
   try {
-    categories = await db.category.findMany({
-      orderBy: { name: 'asc' }
-    });
-    
-    categoriesWithPosts = await db.category.findMany({
-      include: {
-        posts: {
-          where: { published: true },
-          take: 3,
-          orderBy: { createdAt: 'desc' },
-        }
-      },
-      orderBy: { name: 'asc' }
-    });
+    const [fetchedCategories, fetchedCategoriesWithPosts] = await Promise.all([
+      db.category.findMany({
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+        },
+        orderBy: { name: 'asc' }
+      }),
+      db.category.findMany({
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          posts: {
+            where: { published: true },
+            take: 3,
+            orderBy: { createdAt: 'desc' },
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              summary: true,
+              thumbnail: true,
+              createdAt: true,
+              category: {
+                select: {
+                  name: true,
+                  slug: true
+                }
+              }
+            }
+          }
+        },
+        orderBy: { name: 'asc' }
+      })
+    ]);
+    categories = fetchedCategories;
+    categoriesWithPosts = fetchedCategoriesWithPosts;
   } catch (error) {
     console.error("Failed to load home data:", error);
   }

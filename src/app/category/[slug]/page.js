@@ -14,31 +14,50 @@ export default async function CategoryPage({ params, searchParams }) {
 
   const category = await db.category.findUnique({
     where: { slug },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      slug: true,
+    }
   });
 
   if (!category) {
     notFound();
   }
 
-  // Get total count for pagination
-  const totalPosts = await db.post.count({
-    where: { 
-      published: true,
-      categoryId: category.id,
-    },
-  });
-
-  // Get paginated posts
-  const posts = await db.post.findMany({
-    where: {
-      published: true,
-      categoryId: category.id,
-    },
-    orderBy: { createdAt: 'desc' },
-    skip: (currentPage - 1) * POSTS_PER_PAGE,
-    take: POSTS_PER_PAGE,
-    include: { category: true },
-  });
+  // Get total count and paginated posts in parallel
+  const [totalPosts, posts] = await Promise.all([
+    db.post.count({
+      where: { 
+        published: true,
+        categoryId: category.id,
+      },
+    }),
+    db.post.findMany({
+      where: {
+        published: true,
+        categoryId: category.id,
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (currentPage - 1) * POSTS_PER_PAGE,
+      take: POSTS_PER_PAGE,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        summary: true,
+        thumbnail: true,
+        createdAt: true,
+        category: {
+          select: {
+            name: true,
+            slug: true
+          }
+        }
+      },
+    })
+  ]);
 
   const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
 

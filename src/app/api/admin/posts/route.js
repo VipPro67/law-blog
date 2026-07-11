@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
+import { revalidatePath } from 'next/cache';
 
 export async function GET() {
   const session = await getAdminSession();
@@ -84,6 +85,22 @@ export async function POST(req) {
         thumbnail,
       },
     });
+
+    // Revalidate paths for ISR
+    try {
+      const category = await db.category.findUnique({
+        where: { id: categoryId },
+        select: { slug: true }
+      });
+      revalidatePath(`/post/${postSlug}`);
+      if (category) {
+        revalidatePath(`/category/${category.slug}`);
+      }
+      revalidatePath('/');
+      revalidatePath('/posts');
+    } catch (revalError) {
+      console.error('Failed to revalidate paths after creation:', revalError);
+    }
 
     return NextResponse.json(post);
   } catch (error) {

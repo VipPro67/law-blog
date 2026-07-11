@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
+import { revalidatePath } from 'next/cache';
 
 export async function PUT(req, { params }) {
   const session = await getAdminSession();
@@ -50,6 +51,22 @@ export async function PUT(req, { params }) {
       data: updateData,
     });
 
+    // Revalidate paths for ISR
+    try {
+      const category = await db.category.findUnique({
+        where: { id: categoryId },
+        select: { slug: true }
+      });
+      revalidatePath(`/post/${updated.slug}`);
+      if (category) {
+        revalidatePath(`/category/${category.slug}`);
+      }
+      revalidatePath('/');
+      revalidatePath('/posts');
+    } catch (revalError) {
+      console.error('Failed to revalidate paths after update:', revalError);
+    }
+
     return NextResponse.json(updated);
   } catch (error) {
     console.error('Update post error:', error);
@@ -66,9 +83,34 @@ export async function DELETE(req, { params }) {
   const { id } = await params;
 
   try {
+    // Fetch post details first for revalidation
+    const postToDelete = await db.post.findUnique({
+      where: { id },
+      select: {
+        slug: true,
+        category: {
+          select: { slug: true }
+        }
+      }
+    });
+
     await db.post.delete({
       where: { id },
     });
+
+    if (postToDelete) {
+      try {
+        revalidatePath(`/post/${postToDelete.slug}`);
+        if (postToDelete.category) {
+          revalidatePath(`/category/${postToDelete.category.slug}`);
+        }
+        revalidatePath('/');
+        revalidatePath('/posts');
+      } catch (revalError) {
+        console.error('Failed to revalidate paths after delete:', revalError);
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: 'Lỗi xóa bài viết' }, { status: 500 });

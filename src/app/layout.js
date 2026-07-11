@@ -12,6 +12,11 @@ export default async function RootLayout({ children }) {
   let categories = [];
   try {
     categories = await db.category.findMany({
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
       orderBy: { name: "asc" },
     });
   } catch (error) {
