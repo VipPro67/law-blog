@@ -5,6 +5,8 @@ import Pagination from '@/components/Pagination';
 
 const POSTS_PER_PAGE = 9;
 
+export const revalidate = 86400; // Revalidate every 24 hours (ISR)
+
 export default async function AllPostsPage({ searchParams }) {
   const resolvedSearchParams = await searchParams;
   const search = resolvedSearchParams.search || '';

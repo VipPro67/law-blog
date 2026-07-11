@@ -6,6 +6,22 @@ import Pagination from '@/components/Pagination';
 
 const POSTS_PER_PAGE = 9;
 
+export const revalidate = 86400; // Revalidate every 24 hours (ISR)
+
+export async function generateStaticParams() {
+  try {
+    const categories = await db.category.findMany({
+      select: { slug: true }
+    });
+    return categories.map((cat) => ({
+      slug: cat.slug,
+    }));
+  } catch (error) {
+    console.error("Failed to generate static params for categories:", error);
+    return [];
+  }
+}
+
 export default async function CategoryPage({ params, searchParams }) {
   const resolvedParams = await params;
   const resolvedSearchParams = await searchParams;
