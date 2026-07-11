@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import PostsListClient from '@/components/PostsListClient';
-import Pagination from '@/components/Pagination';
+import { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 
-const POSTS_PER_PAGE = 9;
-
-export const revalidate = 86400; // Revalidate every 24 hours (ISR)
+export const revalidate = 300; // Revalidate every 5 minutes (ISR)
 
 export async function generateStaticParams() {
   try {
@@ -22,42 +21,30 @@ export async function generateStaticParams() {
   }
 }
 
-export default async function CategoryPage({ params, searchParams }) {
-  const resolvedParams = await params;
-  const resolvedSearchParams = await searchParams;
-  const { slug } = resolvedParams;
-  const currentPage = parseInt(resolvedSearchParams.page || '1');
+const getCategory = unstable_cache(
+  async (slug) => {
+    return db.category.findUnique({
+      where: { slug },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        slug: true,
+      }
+    });
+  },
+  ['category-by-slug'],
+  { revalidate: 3600, tags: ['categories-list'] }
+);
 
-  const category = await db.category.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      slug: true,
-    }
-  });
-
-  if (!category) {
-    notFound();
-  }
-
-  // Get total count and paginated posts in parallel
-  const [totalPosts, posts] = await Promise.all([
-    db.post.count({
-      where: { 
-        published: true,
-        categoryId: category.id,
-      },
-    }),
-    db.post.findMany({
+const getCategoryPosts = unstable_cache(
+  async (categoryId) => {
+    return db.post.findMany({
       where: {
         published: true,
-        categoryId: category.id,
+        categoryId: categoryId,
       },
       orderBy: { createdAt: 'desc' },
-      skip: (currentPage - 1) * POSTS_PER_PAGE,
-      take: POSTS_PER_PAGE,
       select: {
         id: true,
         title: true,
@@ -72,10 +59,24 @@ export default async function CategoryPage({ params, searchParams }) {
           }
         }
       },
-    })
-  ]);
+    });
+  },
+  ['category-posts'],
+  { revalidate: 300, tags: ['posts-list'] }
+);
 
-  const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
+export default async function CategoryPage({ params }) {
+  const resolvedParams = await params;
+  const { slug } = resolvedParams;
+
+  const category = await getCategory(slug);
+
+  if (!category) {
+    notFound();
+  }
+
+  // Get all posts for this category in desc order
+  const posts = await getCategoryPosts(category.id);
 
   return (
     <div className="section-padding" style={{ backgroundColor: '#f8fafc' }}>
@@ -88,7 +89,7 @@ export default async function CategoryPage({ params, searchParams }) {
             </p>
           )}
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '10px' }}>
-            Tổng số bài viết: {totalPosts}
+            Tổng số bài viết: {posts.length}
           </p>
         </div>
 
@@ -100,16 +101,9 @@ export default async function CategoryPage({ params, searchParams }) {
             <Link href="/" className="btn btn-outline" style={{ marginTop: '20px' }}>Quay lại Trang chủ</Link>
           </div>
         ) : (
-          <>
-            <PostsListClient posts={posts} showViewToggle={true} />
-            {totalPages > 1 && (
-              <Pagination 
-                currentPage={currentPage} 
-                totalPages={totalPages} 
-                baseUrl={`/category/${slug}`}
-              />
-            )}
-          </>
+          <Suspense fallback={<div>Đang tải danh sách bài viết...</div>}>
+            <PostsListClient posts={posts} showViewToggle={true} clientSidePagination={true} />
+          </Suspense>
         )}
       </div>
     </div>

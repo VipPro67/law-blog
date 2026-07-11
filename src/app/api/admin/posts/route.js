@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function GET() {
   const session = await getAdminSession();
@@ -98,6 +98,8 @@ export async function POST(req) {
       }
       revalidatePath('/');
       revalidatePath('/posts');
+      revalidateTag('posts-list');
+      revalidateTag('categories-list');
     } catch (revalError) {
       console.error('Failed to revalidate paths after creation:', revalError);
     }

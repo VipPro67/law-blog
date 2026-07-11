@@ -3,6 +3,58 @@ import { db } from '@/lib/db';
 import { ShieldCheck, Scale, ArrowRight, Gavel, Users, Briefcase, GraduationCap, FileText, HeartHandshake, Phone, Mail } from 'lucide-react';
 import ConsultationForm from '@/components/ConsultationForm';
 import PostsListClient from '@/components/PostsListClient';
+import { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
+
+const getHomeCategories = unstable_cache(
+  async () => {
+    return db.category.findMany({
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+      },
+      orderBy: { name: 'asc' }
+    });
+  },
+  ['home-categories'],
+  { revalidate: 300, tags: ['categories-list'] }
+);
+
+const getHomeCategoriesWithPosts = unstable_cache(
+  async () => {
+    return db.category.findMany({
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        posts: {
+          where: { published: true },
+          take: 3,
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            summary: true,
+            thumbnail: true,
+            createdAt: true,
+            category: {
+              select: {
+                name: true,
+                slug: true
+              }
+            }
+          }
+        }
+      },
+      orderBy: { name: 'asc' }
+    });
+  },
+  ['home-categories-with-posts'],
+  { revalidate: 300, tags: ['posts-list', 'categories-list'] }
+);
 
 const iconMap = {
   'luat-su-dat-dai': <Scale size={24} />,
@@ -19,42 +71,8 @@ export default async function HomePage() {
 
   try {
     const [fetchedCategories, fetchedCategoriesWithPosts] = await Promise.all([
-      db.category.findMany({
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          description: true,
-        },
-        orderBy: { name: 'asc' }
-      }),
-      db.category.findMany({
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          posts: {
-            where: { published: true },
-            take: 3,
-            orderBy: { createdAt: 'desc' },
-            select: {
-              id: true,
-              title: true,
-              slug: true,
-              summary: true,
-              thumbnail: true,
-              createdAt: true,
-              category: {
-                select: {
-                  name: true,
-                  slug: true
-                }
-              }
-            }
-          }
-        },
-        orderBy: { name: 'asc' }
-      })
+      getHomeCategories(),
+      getHomeCategoriesWithPosts()
     ]);
     categories = fetchedCategories;
     categoriesWithPosts = fetchedCategoriesWithPosts;
@@ -129,7 +147,9 @@ export default async function HomePage() {
                       </Link>
                     </div>
 
-                    <PostsListClient posts={cat.posts} showViewToggle={true} />
+                    <Suspense fallback={<div>Đang tải bài viết...</div>}>
+                      <PostsListClient posts={cat.posts} showViewToggle={true} />
+                    </Suspense>
                   </div>
                 );
               })}

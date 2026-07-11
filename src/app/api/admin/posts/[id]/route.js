@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function PUT(req, { params }) {
   const session = await getAdminSession();
@@ -63,6 +63,8 @@ export async function PUT(req, { params }) {
       }
       revalidatePath('/');
       revalidatePath('/posts');
+      revalidateTag('posts-list');
+      revalidateTag('categories-list');
     } catch (revalError) {
       console.error('Failed to revalidate paths after update:', revalError);
     }
@@ -106,6 +108,8 @@ export async function DELETE(req, { params }) {
         }
         revalidatePath('/');
         revalidatePath('/posts');
+        revalidateTag('posts-list');
+        revalidateTag('categories-list');
       } catch (revalError) {
         console.error('Failed to revalidate paths after delete:', revalError);
       }
