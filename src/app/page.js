@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { db } from '@/lib/db';
 import { ShieldCheck, Scale, ArrowRight, Gavel, Users, Briefcase, GraduationCap, FileText, HeartHandshake, Phone, Mail } from 'lucide-react';
 import ConsultationForm from '@/components/ConsultationForm';
+import PostsListClient from '@/components/PostsListClient';
 
 const iconMap = {
   'luat-su-dat-dai': <Scale size={24} />,
@@ -102,28 +103,7 @@ export default async function HomePage() {
                       </Link>
                     </div>
 
-                    <div className="news-grid">
-                      {cat.posts.map((post) => (
-                        <div key={post.id} className="news-card">
-                          <div 
-                            className="news-image" 
-                            style={{ backgroundImage: `url('https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=600')` }}
-                          >
-                            <span className="news-category">{cat.name}</span>
-                          </div>
-                          <div className="news-body">
-                            <div className="news-date">
-                              {new Date(post.createdAt).toLocaleDateString('vi-VN')}
-                            </div>
-                            <h3 className="news-card-title">{post.title}</h3>
-                            <p className="news-excerpt">{post.summary}</p>
-                            <Link href={`/post/${post.slug}`} className="news-readmore">
-                              Đọc chi tiết &rarr;
-                            </Link>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <PostsListClient posts={cat.posts} showViewToggle={true} />
                   </div>
                 );
               })}

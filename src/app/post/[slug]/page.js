@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import { ChevronRight, Calendar, Tag, Phone, ArrowLeft } from 'lucide-react';
+import ViewTracker from '@/components/ViewTracker';
 
 export default async function PostDetailPage({ params }) {
   const resolvedParams = await params;
@@ -48,13 +49,14 @@ export default async function PostDetailPage({ params }) {
               {post.title}
             </h1>
             
-            <div style={{ display: 'flex', gap: '20px', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '30px', borderBottom: '1px solid var(--border-color)', paddingBottom: '15px' }}>
+            <div style={{ display: 'flex', gap: '20px', color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '30px', borderBottom: '1px solid var(--border-color)', paddingBottom: '15px', flexWrap: 'wrap' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Calendar size={14} /> {new Date(post.createdAt).toLocaleDateString('vi-VN')}
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Tag size={14} /> {post.category.name}
               </span>
+              <ViewTracker slug={slug} initialViews={post.views} />
             </div>
 
             <div style={{ fontStyle: 'italic', fontSize: '1.1rem', color: '#475569', backgroundColor: '#f1f5f9', padding: '15px 20px', borderRadius: '4px', borderLeft: '4px solid var(--accent)', marginBottom: '30px', lineHeight: 1.5 }}>

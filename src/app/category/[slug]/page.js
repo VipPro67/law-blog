@@ -1,24 +1,46 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
+import PostsListClient from '@/components/PostsListClient';
+import Pagination from '@/components/Pagination';
 
-export default async function CategoryPage({ params }) {
+const POSTS_PER_PAGE = 9;
+
+export default async function CategoryPage({ params, searchParams }) {
   const resolvedParams = await params;
+  const resolvedSearchParams = await searchParams;
   const { slug } = resolvedParams;
+  const currentPage = parseInt(resolvedSearchParams.page || '1');
 
   const category = await db.category.findUnique({
     where: { slug },
-    include: {
-      posts: {
-        where: { published: true },
-        orderBy: { createdAt: 'desc' },
-      },
-    },
   });
 
   if (!category) {
     notFound();
   }
+
+  // Get total count for pagination
+  const totalPosts = await db.post.count({
+    where: { 
+      published: true,
+      categoryId: category.id,
+    },
+  });
+
+  // Get paginated posts
+  const posts = await db.post.findMany({
+    where: {
+      published: true,
+      categoryId: category.id,
+    },
+    orderBy: { createdAt: 'desc' },
+    skip: (currentPage - 1) * POSTS_PER_PAGE,
+    take: POSTS_PER_PAGE,
+    include: { category: true },
+  });
+
+  const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
 
   return (
     <div className="section-padding" style={{ backgroundColor: '#f8fafc' }}>
@@ -30,9 +52,12 @@ export default async function CategoryPage({ params }) {
               {category.description}
             </p>
           )}
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '10px' }}>
+            Tổng số bài viết: {totalPosts}
+          </p>
         </div>
 
-        {category.posts.length === 0 ? (
+        {posts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '60px 20px', backgroundColor: '#fff', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
             <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>
               Chưa có bài viết nào trong chuyên mục này. Chúng tôi sẽ cập nhật sớm nhất!
@@ -40,28 +65,16 @@ export default async function CategoryPage({ params }) {
             <Link href="/" className="btn btn-outline" style={{ marginTop: '20px' }}>Quay lại Trang chủ</Link>
           </div>
         ) : (
-          <div className="news-grid">
-            {category.posts.map((post) => (
-              <div key={post.id} className="news-card">
-                <div 
-                  className="news-image" 
-                  style={{ backgroundImage: `url('https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=600')` }}
-                >
-                  <span className="news-category">{category.name}</span>
-                </div>
-                <div className="news-body">
-                  <div className="news-date">
-                    {new Date(post.createdAt).toLocaleDateString('vi-VN')}
-                  </div>
-                  <h3 className="news-card-title">{post.title}</h3>
-                  <p className="news-excerpt">{post.summary}</p>
-                  <Link href={`/post/${post.slug}`} className="news-readmore">
-                    Đọc chi tiết &rarr;
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+          <>
+            <PostsListClient posts={posts} showViewToggle={true} />
+            {totalPages > 1 && (
+              <Pagination 
+                currentPage={currentPage} 
+                totalPages={totalPages} 
+                baseUrl={`/category/${slug}`}
+              />
+            )}
+          </>
         )}
       </div>
     </div>

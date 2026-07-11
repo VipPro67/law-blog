@@ -15,8 +15,10 @@ export default function Navbar({ categories }) {
     e.preventDefault();
     if (searchQuery.trim()) {
       router.push(`/posts?search=${encodeURIComponent(searchQuery.trim())}`);
-      setIsOpen(false);
+    } else {
+      router.push(`/posts`);
     }
+    setIsOpen(false);
   };
 
   return (

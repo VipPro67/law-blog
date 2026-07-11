@@ -31,7 +31,9 @@ async function main() {
     { name: 'Luật sư thừa kế', slug: 'luat-su-thua-ke', description: 'Tư vấn lập di chúc, khai nhận di sản thừa kế, phân chia tài sản thừa kế.' },
     { name: 'Luật sư dân sự', slug: 'luat-su-dan-su', description: 'Tư vấn các tranh chấp hợp đồng, đòi nợ, bồi thường thiệt hại ngoài hợp đồng.' },
     { name: 'Luật sư hình sự', slug: 'luat-su-hinh-su', description: 'Tham gia tố tụng, bào chữa cho bị can, bị cáo trong các vụ án hình sự.' },
-    { name: 'Luật sư doanh nghiệp', slug: 'luat-su-doanh-nghiep', description: 'Tư vấn pháp luật thường xuyên cho doanh nghiệp, soạn thảo hợp đồng thương mại.' }
+    { name: 'Luật sư doanh nghiệp', slug: 'luat-su-doanh-nghiep', description: 'Tư vấn pháp luật thường xuyên cho doanh nghiệp, soạn thảo hợp đồng thương mại.' },
+    { name: 'Luật sư lao động', slug: 'luat-su-lao-dong', description: 'Tư vấn hợp đồng lao động, sa thải, bồi thường, bảo hiểm xã hội và tranh chấp lao động.' },
+    { name: 'Luật sư sở hữu trí tuệ', slug: 'luat-su-so-huu-tri-tue', description: 'Tư vấn đăng ký nhãn hiệu, bản quyền tác giả, sáng chế và xử lý hành vi xâm phạm.' },
   ];
 
   const categories = [];
@@ -67,6 +69,7 @@ async function main() {
 <p>Hãy liên hệ với <strong>Luật Ngọc An</strong> để nhận được hỗ trợ tư vấn pháp lý đất đai nhanh chóng nhất. Hotline: <strong>0909 123 456</strong>.</p>`,
       published: true,
       categoryId: categories.find(c => c.slug === 'luat-su-dat-dai').id,
+      views: 0,
     },
     {
       title: 'Quyền nuôi con và nghĩa vụ cấp dưỡng sau khi ly hôn',
@@ -88,6 +91,7 @@ async function main() {
 <p>Liên hệ đội ngũ luật sư hôn nhân gia đình của <strong>Luật Ngọc An</strong> để bảo vệ quyền lợi tốt nhất cho con bạn. Hotline 24/7: <strong>0908 765 432</strong>.</p>`,
       published: true,
       categoryId: categories.find(c => c.slug === 'luat-su-hon-nhan-gia-dinh').id,
+      views: 0,
     },
     {
       title: 'Hướng dẫn lập di chúc hợp pháp theo Bộ luật Dân sự',
@@ -118,7 +122,180 @@ async function main() {
 <p>Hãy liên hệ <strong>Luật Ngọc An</strong> để được hỗ trợ soạn thảo di chúc và làm chứng di chúc đúng pháp luật. Hotline: <strong>0909 123 456</strong>.</p>`,
       published: true,
       categoryId: categories.find(c => c.slug === 'luat-su-thua-ke').id,
-    }
+      views: 0,
+    },
+    {
+      title: 'Thủ tục sang tên sổ đỏ khi nhận chuyển nhượng quyền sử dụng đất',
+      slug: 'thu-tuc-sang-ten-so-do-khi-chuyen-nhuong',
+      summary: 'Hướng dẫn hồ sơ, thuế phí và thời hạn thực hiện thủ tục sang tên Giấy chứng nhận quyền sử dụng đất.',
+      content: `
+<h3>1. Hồ sơ cần chuẩn bị</h3>
+<p>Người nhận chuyển nhượng cần chuẩn bị hợp đồng chuyển nhượng đã công chứng, giấy chứng nhận quyền sử dụng đất, CCCD và các giấy tờ liên quan.</p>
+
+<h3>2. Nghĩa vụ tài chính</h3>
+<ul>
+<li>Lệ phí trước bạ.</li>
+<li>Thuế thu nhập cá nhân (nếu thuộc diện phải nộp).</li>
+<li>Phí thẩm định hồ sơ.</li>
+</ul>
+
+<h3>3. Thời gian giải quyết</h3>
+<p>Cơ quan đăng ký đất đai thực hiện thủ tục theo thời hạn quy định của pháp luật.</p>
+
+<p>Luật Ngọc An hỗ trợ thực hiện thủ tục sang tên nhanh chóng và đúng quy định.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-dat-dai').id,
+      views: 0,
+    },
+    {
+      title: 'Phân chia tài sản chung của vợ chồng khi ly hôn',
+      slug: 'phan-chia-tai-san-chung-khi-ly-hon',
+      summary: 'Nguyên tắc chia tài sản chung, xác định tài sản riêng và các trường hợp được chia không đều.',
+      content: `
+<h3>1. Nguyên tắc chia tài sản</h3>
+<p>Tài sản chung được chia đôi nhưng có xem xét đến công sức đóng góp và hoàn cảnh của các bên.</p>
+
+<h3>2. Tài sản riêng</h3>
+<p>Tài sản có trước hôn nhân hoặc được tặng cho riêng, thừa kế riêng thường không bị chia.</p>
+
+<h3>3. Nợ chung</h3>
+<p>Nghĩa vụ trả nợ phát sinh trong thời kỳ hôn nhân có thể được xác định là nghĩa vụ chung của vợ chồng.</p>
+
+<p>Luật Ngọc An tư vấn bảo vệ quyền lợi khi giải quyết ly hôn và chia tài sản.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-hon-nhan-gia-dinh').id,
+      views: 0,
+    },
+    {
+      title: 'Thủ tục khai nhận di sản thừa kế theo quy định mới',
+      slug: 'thu-tuc-khai-nhan-di-san-thua-ke',
+      summary: 'Các bước thực hiện khai nhận di sản thừa kế tại tổ chức công chứng và cơ quan có thẩm quyền.',
+      content: `
+<h3>1. Hồ sơ khai nhận</h3>
+<p>Chuẩn bị giấy chứng tử, giấy tờ chứng minh quan hệ thừa kế và giấy tờ về tài sản.</p>
+
+<h3>2. Công chứng văn bản</h3>
+<p>Người thừa kế thực hiện thủ tục công chứng văn bản khai nhận hoặc thỏa thuận phân chia di sản.</p>
+
+<h3>3. Sang tên tài sản</h3>
+<p>Sau khi hoàn thành công chứng, người thừa kế thực hiện đăng ký biến động đối với tài sản.</p>
+
+<p>Luật Ngọc An hỗ trợ giải quyết thủ tục thừa kế nhanh chóng.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-thua-ke').id,
+      views: 0,
+    },
+    {
+      title: 'Khởi kiện đòi nợ theo hợp đồng cần chuẩn bị những gì?',
+      slug: 'khoi-kien-doi-no-theo-hop-dong',
+      summary: 'Hồ sơ khởi kiện, chứng cứ cần thiết và thời hiệu khởi kiện tranh chấp hợp đồng dân sự.',
+      content: `
+<h3>1. Chứng cứ</h3>
+<p>Hợp đồng, biên bản đối chiếu công nợ, hóa đơn và các tài liệu chứng minh nghĩa vụ thanh toán.</p>
+
+<h3>2. Hồ sơ khởi kiện</h3>
+<ul>
+<li>Đơn khởi kiện.</li>
+<li>Chứng cứ liên quan.</li>
+<li>CCCD của người khởi kiện.</li>
+</ul>
+
+<h3>3. Lưu ý về thời hiệu</h3>
+<p>Cần khởi kiện trong thời hiệu theo quy định của Bộ luật Dân sự.</p>
+
+<p>Luật Ngọc An hỗ trợ giải quyết tranh chấp hợp đồng và thu hồi công nợ.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-dan-su').id,
+      views: 0,
+    },
+    {
+      title: 'Quyền của người bị tạm giữ trong vụ án hình sự',
+      slug: 'quyen-cua-nguoi-bi-tam-giu',
+      summary: 'Những quyền cơ bản của người bị tạm giữ theo Bộ luật Tố tụng hình sự.',
+      content: `
+<h3>1. Quyền có luật sư</h3>
+<p>Người bị tạm giữ có quyền mời luật sư hoặc được chỉ định người bào chữa theo quy định.</p>
+
+<h3>2. Quyền trình bày ý kiến</h3>
+<p>Có quyền khai báo, đưa ra chứng cứ và khiếu nại các quyết định tố tụng.</p>
+
+<h3>3. Bảo đảm quyền con người</h3>
+<p>Mọi hoạt động tố tụng phải tuân thủ quy định của pháp luật.</p>
+
+<p>Luật Ngọc An tham gia bào chữa trong mọi giai đoạn tố tụng hình sự.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-hinh-su').id,
+      views: 0,
+    },
+    {
+      title: 'Những điều khoản quan trọng trong hợp đồng thương mại',
+      slug: 'dieu-khoan-quan-trong-trong-hop-dong-thuong-mai',
+      summary: 'Các điều khoản doanh nghiệp cần lưu ý để hạn chế rủi ro khi ký kết hợp đồng.',
+      content: `
+<h3>1. Đối tượng hợp đồng</h3>
+<p>Quy định rõ hàng hóa, dịch vụ và tiêu chuẩn chất lượng.</p>
+
+<h3>2. Thanh toán</h3>
+<p>Quy định thời hạn, phương thức và trách nhiệm khi chậm thanh toán.</p>
+
+<h3>3. Giải quyết tranh chấp</h3>
+<p>Nên xác định rõ cơ quan giải quyết tranh chấp hoặc trọng tài thương mại.</p>
+
+<p>Luật Ngọc An hỗ trợ rà soát và soạn thảo hợp đồng doanh nghiệp.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-doanh-nghiep').id,
+      views: 0,
+    },
+    {
+      title: 'Người lao động bị sa thải trái pháp luật được bảo vệ thế nào?',
+      slug: 'sa-thai-trai-phap-luat',
+      summary: 'Quyền lợi của người lao động khi bị chấm dứt hợp đồng lao động trái quy định.',
+      content: `
+<h3>1. Điều kiện sa thải</h3>
+<p>Người sử dụng lao động chỉ được sa thải trong các trường hợp luật quy định.</p>
+
+<h3>2. Quyền yêu cầu bồi thường</h3>
+<p>Người lao động có thể yêu cầu nhận lại làm việc hoặc được bồi thường theo quy định.</p>
+
+<h3>3. Khởi kiện</h3>
+<p>Có thể yêu cầu hòa giải hoặc khởi kiện tranh chấp lao động.</p>
+
+<p>Luật Ngọc An hỗ trợ giải quyết tranh chấp lao động hiệu quả.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-lao-dong').id,
+      views: 0,
+    },
+    {
+      title: 'Đăng ký nhãn hiệu cho doanh nghiệp cần lưu ý gì?',
+      slug: 'dang-ky-nhan-hieu-doanh-nghiep',
+      summary: 'Quy trình đăng ký bảo hộ nhãn hiệu và các lỗi thường gặp khiến đơn bị từ chối.',
+      content: `
+<h3>1. Tra cứu nhãn hiệu</h3>
+<p>Nên tra cứu khả năng đăng ký trước khi nộp đơn.</p>
+
+<h3>2. Hồ sơ đăng ký</h3>
+<ul>
+<li>Tờ khai đăng ký.</li>
+<li>Mẫu nhãn hiệu.</li>
+<li>Danh mục hàng hóa, dịch vụ.</li>
+</ul>
+
+<h3>3. Thời gian xử lý</h3>
+<p>Đơn đăng ký được thẩm định theo quy trình của cơ quan có thẩm quyền.</p>
+
+<p>Luật Ngọc An hỗ trợ đăng ký nhãn hiệu và bảo vệ quyền sở hữu trí tuệ.</p>
+`,
+      published: true,
+      categoryId: categories.find(c => c.slug === 'luat-su-so-huu-tri-tue').id,
+      views: 0,
+    },
   ];
 
   for (const post of postsData) {
@@ -129,6 +306,7 @@ async function main() {
         content: post.content,
         summary: post.summary,
         published: post.published,
+        views: post.views,
       },
       create: post,
     });

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Save, ArrowLeft } from 'lucide-react';
+import { Save, ArrowLeft, X, Upload } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), {
@@ -18,9 +18,45 @@ export default function EditPostForm({ post, categories }) {
   const [content, setContent] = useState(post.content || '');
   const [categoryId, setCategoryId] = useState(post.categoryId || '');
   const [published, setPublished] = useState(post.published ?? true);
+  const [thumbnail, setThumbnail] = useState(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState(post.thumbnail || '');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  const handleThumbnailChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const maxSize = 5 * 1024 * 1024; // 5MB
+
+      if (!allowedTypes.includes(file.type)) {
+        setError('Chỉ hỗ trợ định dạng: JPEG, PNG, WebP, GIF');
+        return;
+      }
+
+      if (file.size > maxSize) {
+        setError('Kích thước ảnh không được vượt quá 5MB');
+        return;
+      }
+
+      setThumbnail(file);
+      setError('');
+
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setThumbnailPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveThumbnail = () => {
+    setThumbnail(null);
+    setThumbnailPreview('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,17 +70,21 @@ export default function EditPostForm({ post, categories }) {
     }
 
     try {
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('slug', slug.trim());
+      formData.append('summary', summary);
+      formData.append('content', content);
+      formData.append('categoryId', categoryId);
+      formData.append('published', published);
+      
+      if (thumbnail) {
+        formData.append('thumbnail', thumbnail);
+      }
+
       const res = await fetch(`/api/admin/posts/${post.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          slug: slug.trim(),
-          summary,
-          content,
-          categoryId,
-          published,
-        }),
+        body: formData,
       });
 
       const data = await res.json();
@@ -124,6 +164,75 @@ export default function EditPostForm({ post, categories }) {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="thumbnail">Ảnh bìa (Thumbnail) - Không bắt buộc</label>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '10px' }}>Hỗ trợ: JPEG, PNG, WebP, GIF. Tối đa 5MB</p>
+              
+              {thumbnailPreview ? (
+                <div style={{ position: 'relative', marginBottom: '15px', borderRadius: '4px', overflow: 'hidden', border: '2px solid var(--accent)' }}>
+                  <img src={thumbnailPreview} alt="Xem trước" style={{ width: '100%', height: 'auto', maxHeight: '300px', objectFit: 'cover' }} />
+                  <button
+                    type="button"
+                    onClick={handleRemoveThumbnail}
+                    style={{
+                      position: 'absolute',
+                      top: '10px',
+                      right: '10px',
+                      backgroundColor: 'rgba(239, 68, 68, 0.9)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: '36px',
+                      height: '36px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      transition: 'background-color 0.2s',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 1)'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.9)'}
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              ) : (
+                <label
+                  htmlFor="thumbnail"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    border: '2px dashed var(--border-color)',
+                    borderRadius: '4px',
+                    padding: '30px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                    backgroundColor: 'rgba(148, 163, 184, 0.05)',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--primary)';
+                    e.currentTarget.style.backgroundColor = 'rgba(29, 78, 137, 0.05)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--border-color)';
+                    e.currentTarget.style.backgroundColor = 'rgba(148, 163, 184, 0.05)';
+                  }}
+                >
+                  <Upload size={20} style={{ color: 'var(--text-muted)' }} />
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Bấm để chọn hoặc kéo ảnh vào</span>
+                  <input
+                    type="file"
+                    id="thumbnail"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handleThumbnailChange}
+                  />
+                </label>
+              )}
             </div>
 
             <div className="form-group">

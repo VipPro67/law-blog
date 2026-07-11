@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
+import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
 
 export async function PUT(req, { params }) {
   const session = await getAdminSession();
@@ -11,26 +12,47 @@ export async function PUT(req, { params }) {
   const { id } = await params;
 
   try {
-    const { title, slug, summary, content, categoryId, published } = await req.json();
+    const formData = await req.formData();
+    const title = formData.get('title');
+    const slug = formData.get('slug');
+    const summary = formData.get('summary');
+    const content = formData.get('content');
+    const categoryId = formData.get('categoryId');
+    const published = formData.get('published');
+    const thumbnailFile = formData.get('thumbnail');
 
     if (!title || !summary || !content || !categoryId) {
       return NextResponse.json({ error: 'Vui lòng nhập đầy đủ thông tin bắt buộc' }, { status: 400 });
     }
 
+    // Process thumbnail if provided
+    let updateData = {
+      title,
+      slug,
+      summary,
+      content,
+      categoryId,
+      published: published === 'true' ? true : false,
+    };
+
+    if (thumbnailFile && thumbnailFile.size > 0) {
+      try {
+        validateImageFile(thumbnailFile);
+        const thumbnail = await compressImage(thumbnailFile);
+        updateData.thumbnail = thumbnail;
+      } catch (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    }
+
     const updated = await db.post.update({
       where: { id },
-      data: {
-        title,
-        slug,
-        summary,
-        content,
-        categoryId,
-        published,
-      },
+      data: updateData,
     });
 
     return NextResponse.json(updated);
   } catch (error) {
+    console.error('Update post error:', error);
     return NextResponse.json({ error: 'Lỗi cập nhật bài viết' }, { status: 500 });
   }
 }

@@ -1,13 +1,31 @@
 import Link from 'next/link';
 import { db } from '@/lib/db';
+import PostsListClient from '@/components/PostsListClient';
+import Pagination from '@/components/Pagination';
+
+const POSTS_PER_PAGE = 9;
 
 export default async function AllPostsPage({ searchParams }) {
   const resolvedSearchParams = await searchParams;
   const search = resolvedSearchParams.search || '';
+  const currentPage = parseInt(resolvedSearchParams.page || '1');
 
   let posts = [];
+  let totalPosts = 0;
+  
   try {
     if (search) {
+      totalPosts = await db.post.count({
+        where: {
+          published: true,
+          OR: [
+            { title: { contains: search } },
+            { content: { contains: search } },
+            { summary: { contains: search } },
+          ],
+        },
+      });
+
       posts = await db.post.findMany({
         where: {
           published: true,
@@ -19,17 +37,27 @@ export default async function AllPostsPage({ searchParams }) {
         },
         include: { category: true },
         orderBy: { createdAt: 'desc' },
+        skip: (currentPage - 1) * POSTS_PER_PAGE,
+        take: POSTS_PER_PAGE,
       });
     } else {
+      totalPosts = await db.post.count({
+        where: { published: true },
+      });
+
       posts = await db.post.findMany({
         where: { published: true },
         include: { category: true },
         orderBy: { createdAt: 'desc' },
+        skip: (currentPage - 1) * POSTS_PER_PAGE,
+        take: POSTS_PER_PAGE,
       });
     }
   } catch (error) {
     console.error("Failed to load posts:", error);
   }
+
+  const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
 
   return (
     <div className="section-padding" style={{ backgroundColor: '#f8fafc' }}>
@@ -40,7 +68,7 @@ export default async function AllPostsPage({ searchParams }) {
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', maxWidth: '800px' }}>
             {search 
-              ? `Tìm thấy ${posts.length} bài viết khớp với từ khóa của bạn.`
+              ? `Tìm thấy ${totalPosts} bài viết khớp với từ khóa của bạn.`
               : 'Tổng hợp bài viết tư vấn, cập nhật văn bản pháp luật và chia sẻ kinh nghiệm từ các Luật sư thực chiến của Luật Ngọc An.'
             }
           </p>
@@ -64,28 +92,17 @@ export default async function AllPostsPage({ searchParams }) {
             </Link>
           </div>
         ) : (
-          <div className="news-grid">
-            {posts.map((post) => (
-              <div key={post.id} className="news-card">
-                <div 
-                  className="news-image" 
-                  style={{ backgroundImage: `url('https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=600')` }}
-                >
-                  <span className="news-category">{post.category.name}</span>
-                </div>
-                <div className="news-body">
-                  <div className="news-date">
-                    {new Date(post.createdAt).toLocaleDateString('vi-VN')}
-                  </div>
-                  <h3 className="news-card-title">{post.title}</h3>
-                  <p className="news-excerpt">{post.summary}</p>
-                  <Link href={`/post/${post.slug}`} className="news-readmore">
-                    Đọc chi tiết &rarr;
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+          <>
+            <PostsListClient posts={posts} showViewToggle={true} />
+            {totalPages > 1 && (
+              <Pagination 
+                currentPage={currentPage} 
+                totalPages={totalPages} 
+                baseUrl="/posts" 
+                queryParams={search ? `search=${encodeURIComponent(search)}` : ''}
+              />
+            )}
+          </>
         )}
       </div>
     </div>
