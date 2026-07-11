@@ -18,7 +18,7 @@ export default function ConsultationForm({ categories }) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.phone || !formData.category) {
       setStatus({ type: 'error', message: 'Vui lòng nhập Tên, Số điện thoại và chọn Dịch vụ tư vấn.' });
@@ -26,9 +26,23 @@ export default function ConsultationForm({ categories }) {
     }
 
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false);
+    setStatus({ type: '', message: '' });
+
+    try {
+      const res = await fetch('/api/consultations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Có lỗi xảy ra khi gửi yêu cầu.');
+      }
+
       setStatus({
         type: 'success',
         message: 'Đăng ký tư vấn thành công! Luật sư Ngọc An sẽ liên hệ với bạn trong thời gian sớm nhất.'
@@ -40,7 +54,14 @@ export default function ConsultationForm({ categories }) {
         category: '',
         notes: '',
       });
-    }, 1000);
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại sau.'
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

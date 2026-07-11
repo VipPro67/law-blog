@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { LogOut, Plus, Trash2, Calendar, FileText, Globe, EyeOff, LayoutDashboard, Edit } from 'lucide-react';
+import { LogOut, Plus, Trash2, Calendar, FileText, Globe, EyeOff, LayoutDashboard, Edit, Check, X, MessageSquare } from 'lucide-react';
 
-export default function AdminDashboard({ initialPosts, adminUser }) {
+export default function AdminDashboard({ initialPosts, initialConsultations, adminUser }) {
   const [posts, setPosts] = useState(initialPosts);
+  const [consultations, setConsultations] = useState(initialConsultations || []);
+  const [activeTab, setActiveTab] = useState('posts');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const router = useRouter();
@@ -38,6 +40,54 @@ export default function AdminDashboard({ initialPosts, adminUser }) {
 
       setPosts(posts.filter((post) => post.id !== postId));
       setSuccess('Đã xóa bài viết thành công!');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleToggleStatus = async (consultId, currentStatus) => {
+    setError('');
+    setSuccess('');
+    const newStatus = currentStatus === 'PENDING' ? 'RESOLVED' : 'PENDING';
+
+    try {
+      const res = await fetch('/api/admin/consultations', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: consultId, status: newStatus }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Lỗi khi cập nhật trạng thái');
+      }
+
+      setConsultations(
+        consultations.map((c) => (c.id === consultId ? { ...c, status: newStatus } : c))
+      );
+      setSuccess('Đã cập nhật trạng thái yêu cầu tư vấn!');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteConsultation = async (consultId) => {
+    if (!confirm('Bạn có chắc chắn muốn xóa yêu cầu tư vấn này không?')) return;
+    setError('');
+    setSuccess('');
+
+    try {
+      const res = await fetch(`/api/admin/consultations?id=${consultId}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Lỗi khi xóa yêu cầu tư vấn');
+      }
+
+      setConsultations(consultations.filter((c) => c.id !== consultId));
+      setSuccess('Đã xóa yêu cầu tư vấn thành công!');
     } catch (err) {
       setError(err.message);
     }
@@ -79,73 +129,201 @@ export default function AdminDashboard({ initialPosts, adminUser }) {
           </div>
         )}
 
-        {/* Table of Posts */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
-          <div style={{ padding: '20px 30px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>Danh sách bài viết ({posts.length})</h3>
-          </div>
-
-          {posts.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-              <FileText size={48} color="var(--text-muted)" style={{ marginBottom: '15px' }} />
-              <p style={{ color: 'var(--text-muted)' }}>Chưa có bài viết nào. Hãy click "Viết bài mới" để đăng bài viết đầu tiên!</p>
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border-color)', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>
-                    <th style={{ padding: '15px 30px' }}>Tiêu đề bài viết</th>
-                    <th style={{ padding: '15px 20px' }}>Chuyên mục</th>
-                    <th style={{ padding: '15px 20px' }}>Ngày đăng</th>
-                    <th style={{ padding: '15px 20px' }}>Trạng thái</th>
-                    <th style={{ padding: '15px 30px', textAlign: 'right' }}>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}>
-                  {posts.map((post) => (
-                    <tr key={post.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                      <td style={{ padding: '15px 30px', fontWeight: 500 }}>
-                        <Link href={`/post/${post.slug}`} target="_blank" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
-                          {post.title}
-                        </Link>
-                      </td>
-                      <td style={{ padding: '15px 20px', color: 'var(--text-muted)' }}>
-                        {post.category.name}
-                      </td>
-                      <td style={{ padding: '15px 20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <Calendar size={14} /> {new Date(post.createdAt).toLocaleDateString('vi-VN')}
-                        </span>
-                      </td>
-                      <td style={{ padding: '15px 20px' }}>
-                        {post.published ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(34, 197, 94, 0.1)', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                            <Globe size={12} /> Công khai
-                          </span>
-                        ) : (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(100, 116, 139, 0.1)', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                            <EyeOff size={12} /> Bản nháp
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ padding: '15px 30px', textAlign: 'right' }}>
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '15px', alignItems: 'center' }}>
-                          <Link href={`/admin/posts/${post.id}/edit`} style={{ color: 'var(--secondary)', display: 'flex', alignItems: 'center' }} title="Sửa bài viết">
-                            <Edit size={18} />
-                          </Link>
-                          <button onClick={() => handleDelete(post.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center' }} title="Xóa bài viết">
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        {/* Tab Selector */}
+        <div style={{ display: 'flex', gap: '15px', marginBottom: '25px' }}>
+          <button
+            onClick={() => setActiveTab('posts')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: '6px',
+              border: activeTab === 'posts' ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+              backgroundColor: activeTab === 'posts' ? 'var(--primary)' : '#ffffff',
+              color: activeTab === 'posts' ? '#ffffff' : 'var(--primary)',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            Bài viết ({posts.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('consultations')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: '6px',
+              border: activeTab === 'consultations' ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+              backgroundColor: activeTab === 'consultations' ? 'var(--primary)' : '#ffffff',
+              color: activeTab === 'consultations' ? '#ffffff' : 'var(--primary)',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            Yêu cầu tư vấn ({consultations.length})
+          </button>
         </div>
+
+        {/* Table Section */}
+        {activeTab === 'posts' ? (
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
+            <div style={{ padding: '20px 30px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>Danh sách bài viết</h3>
+            </div>
+
+            {posts.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+                <FileText size={48} color="var(--text-muted)" style={{ marginBottom: '15px' }} />
+                <p style={{ color: 'var(--text-muted)' }}>Chưa có bài viết nào. Hãy click "Viết bài mới" để đăng bài viết đầu tiên!</p>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border-color)', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>
+                      <th style={{ padding: '15px 30px' }}>Tiêu đề bài viết</th>
+                      <th style={{ padding: '15px 20px' }}>Chuyên mục</th>
+                      <th style={{ padding: '15px 20px' }}>Ngày đăng</th>
+                      <th style={{ padding: '15px 20px' }}>Trạng thái</th>
+                      <th style={{ padding: '15px 30px', textAlign: 'right' }}>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}>
+                    {posts.map((post) => (
+                      <tr key={post.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                        <td style={{ padding: '15px 30px', fontWeight: 500 }}>
+                          <Link href={`/post/${post.slug}`} target="_blank" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
+                            {post.title}
+                          </Link>
+                        </td>
+                        <td style={{ padding: '15px 20px', color: 'var(--text-muted)' }}>
+                          {post.category.name}
+                        </td>
+                        <td style={{ padding: '15px 20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <Calendar size={14} /> {new Date(post.createdAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </td>
+                        <td style={{ padding: '15px 20px' }}>
+                          {post.published ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(34, 197, 94, 0.1)', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
+                              <Globe size={12} /> Công khai
+                            </span>
+                          ) : (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(100, 116, 139, 0.1)', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
+                              <EyeOff size={12} /> Bản nháp
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '15px 30px', textAlign: 'right' }}>
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '15px', alignItems: 'center' }}>
+                            <Link href={`/admin/posts/${post.id}/edit`} style={{ color: 'var(--secondary)', display: 'flex', alignItems: 'center' }} title="Sửa bài viết">
+                              <Edit size={18} />
+                            </Link>
+                            <button onClick={() => handleDelete(post.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center' }} title="Xóa bài viết">
+                              <Trash2 size={18} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
+            <div style={{ padding: '20px 30px', borderBottom: '1px solid var(--border-color)' }}>
+              <h3 style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>Yêu cầu tư vấn của khách hàng</h3>
+            </div>
+
+            {consultations.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+                <MessageSquare size={48} color="var(--text-muted)" style={{ marginBottom: '15px' }} />
+                <p style={{ color: 'var(--text-muted)' }}>Chưa có yêu cầu tư vấn nào được đăng ký.</p>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border-color)', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>
+                      <th style={{ padding: '15px 30px' }}>Khách hàng</th>
+                      <th style={{ padding: '15px 20px' }}>Liên hệ</th>
+                      <th style={{ padding: '15px 20px' }}>Lĩnh vực</th>
+                      <th style={{ padding: '15px 20px' }}>Ghi chú vụ việc</th>
+                      <th style={{ padding: '15px 20px' }}>Ngày gửi</th>
+                      <th style={{ padding: '15px 20px' }}>Trạng thái</th>
+                      <th style={{ padding: '15px 30px', textAlign: 'right' }}>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}>
+                    {consultations.map((c) => (
+                      <tr key={c.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                        <td style={{ padding: '15px 30px', fontWeight: 600 }}>{c.name}</td>
+                        <td style={{ padding: '15px 20px' }}>
+                          <div style={{ fontWeight: 500 }}>{c.phone}</div>
+                          {c.email && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{c.email}</div>}
+                        </td>
+                        <td style={{ padding: '15px 20px' }}>
+                          <span style={{ backgroundColor: 'rgba(var(--primary-rgb), 0.05)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '4px', fontSize: '0.85rem', fontWeight: 500 }}>
+                            {c.category}
+                          </span>
+                        </td>
+                        <td style={{ padding: '15px 20px', color: 'var(--text-muted)', maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={c.notes}>
+                          {c.notes || '-'}
+                        </td>
+                        <td style={{ padding: '15px 20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <Calendar size={14} /> {new Date(c.createdAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </td>
+                        <td style={{ padding: '15px 20px' }}>
+                          {c.status === 'RESOLVED' ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(34, 197, 94, 0.1)', color: '#166534', padding: '4px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
+                              Đã liên hệ
+                            </span>
+                          ) : (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(234, 179, 8, 0.1)', color: '#854d0e', padding: '4px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
+                              Chưa liên hệ
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '15px 30px', textAlign: 'right' }}>
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '15px', alignItems: 'center' }}>
+                            <button
+                              onClick={() => handleToggleStatus(c.id, c.status)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: c.status === 'RESOLVED' ? '#ef4444' : '#22c55e',
+                                cursor: 'pointer',
+                                padding: '0',
+                                display: 'flex',
+                                alignItems: 'center'
+                              }}
+                              title={c.status === 'RESOLVED' ? 'Đánh dấu Chưa liên hệ' : 'Đánh dấu Đã liên hệ'}
+                            >
+                              {c.status === 'RESOLVED' ? <X size={18} /> : <Check size={18} />}
+                            </button>
+                            <button
+                              onClick={() => handleDeleteConsultation(c.id)}
+                              style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center' }}
+                              title="Xóa yêu cầu"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

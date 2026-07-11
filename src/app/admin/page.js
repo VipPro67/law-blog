@@ -9,10 +9,22 @@ export default async function AdminPage() {
     redirect('/login');
   }
 
-  const posts = await db.post.findMany({
-    include: { category: true },
-    orderBy: { createdAt: 'desc' }
-  });
+  // Fetch posts and consultations in parallel
+  const [posts, consultations] = await Promise.all([
+    db.post.findMany({
+      include: { category: true },
+      orderBy: { createdAt: 'desc' }
+    }),
+    db.consultation.findMany({
+      orderBy: { createdAt: 'desc' }
+    })
+  ]);
 
-  return <AdminDashboard initialPosts={posts} adminUser={session.username} />;
+  return (
+    <AdminDashboard 
+      initialPosts={posts} 
+      initialConsultations={consultations} 
+      adminUser={session.username} 
+    />
+  );
 }

@@ -39,3 +39,15 @@ model Post {
   categoryId  String
   category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 }
+
+model Consultation {
+  id         String   @id @default(uuid())
+  name       String
+  phone      String
+  email      String?
+  category   String
+  notes      String?
+  status     String   @default("PENDING") // PENDING, RESOLVED
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
