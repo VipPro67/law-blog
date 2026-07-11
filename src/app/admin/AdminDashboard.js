@@ -5,12 +5,42 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { LogOut, Plus, Trash2, Calendar, FileText, Globe, EyeOff, LayoutDashboard, Edit, Check, X, MessageSquare } from 'lucide-react';
 
-export default function AdminDashboard({ initialPosts, initialConsultations, adminUser }) {
+export default function AdminDashboard({ initialPosts, initialConsultations, categories, adminUser }) {
   const [posts, setPosts] = useState(initialPosts);
   const [consultations, setConsultations] = useState(initialConsultations || []);
   const [activeTab, setActiveTab] = useState('posts');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // Search, filter, and pagination states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const postsPerPage = 10;
+
+  const filteredPosts = posts.filter((post) => {
+    const matchesSearch = 
+      post.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      post.summary.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory ? post.categoryId === selectedCategory : true;
+    return matchesSearch && matchesCategory;
+  });
+
+  const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+  const indexOfLastPost = currentPage * postsPerPage;
+  const indexOfFirstPost = indexOfLastPost - postsPerPage;
+  const currentPosts = filteredPosts.slice(indexOfFirstPost, indexOfLastPost);
+
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleCategoryChange = (e) => {
+    setSelectedCategory(e.target.value);
+    setCurrentPage(1);
+  };
+
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -168,69 +198,179 @@ export default function AdminDashboard({ initialPosts, initialConsultations, adm
         {/* Table Section */}
         {activeTab === 'posts' ? (
           <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
-            <div style={{ padding: '20px 30px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>Danh sách bài viết</h3>
+            {/* Search & Filter Panel Header */}
+            <div style={{ padding: '20px 30px', borderBottom: '1px solid var(--border-color)', display: 'flex', flexWrap: 'wrap', gap: '15px', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fafafa' }}>
+              <h3 style={{ fontSize: '1.15rem', color: 'var(--primary)', margin: 0 }}>Danh sách bài viết</h3>
+              
+              <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {/* Search input */}
+                <input
+                  type="text"
+                  placeholder="Tìm kiếm tiêu đề, tóm tắt..."
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    width: '240px'
+                  }}
+                />
+                
+                {/* Category select dropdown */}
+                <select
+                  value={selectedCategory}
+                  onChange={handleCategoryChange}
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    backgroundColor: '#ffffff',
+                    color: 'var(--text-dark)'
+                  }}
+                >
+                  <option value="">Tất cả chuyên mục</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {posts.length === 0 ? (
+            {filteredPosts.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '60px 20px' }}>
                 <FileText size={48} color="var(--text-muted)" style={{ marginBottom: '15px' }} />
-                <p style={{ color: 'var(--text-muted)' }}>Chưa có bài viết nào. Hãy click "Viết bài mới" để đăng bài viết đầu tiên!</p>
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>
+                  {posts.length === 0 
+                    ? 'Chưa có bài viết nào. Hãy click "Viết bài mới" để đăng bài viết đầu tiên!'
+                    : 'Không tìm thấy bài viết nào khớp với từ khóa hoặc chuyên mục đã chọn.'
+                  }
+                </p>
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border-color)', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>
-                      <th style={{ padding: '15px 30px' }}>Tiêu đề bài viết</th>
-                      <th style={{ padding: '15px 20px' }}>Chuyên mục</th>
-                      <th style={{ padding: '15px 20px' }}>Ngày đăng</th>
-                      <th style={{ padding: '15px 20px' }}>Trạng thái</th>
-                      <th style={{ padding: '15px 30px', textAlign: 'right' }}>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}>
-                    {posts.map((post) => (
-                      <tr key={post.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                        <td style={{ padding: '15px 30px', fontWeight: 500 }}>
-                          <Link href={`/post/${post.slug}`} target="_blank" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
-                            {post.title}
-                          </Link>
-                        </td>
-                        <td style={{ padding: '15px 20px', color: 'var(--text-muted)' }}>
-                          {post.category.name}
-                        </td>
-                        <td style={{ padding: '15px 20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <Calendar size={14} /> {new Date(post.createdAt).toLocaleDateString('vi-VN')}
-                          </span>
-                        </td>
-                        <td style={{ padding: '15px 20px' }}>
-                          {post.published ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(34, 197, 94, 0.1)', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                              <Globe size={12} /> Công khai
-                            </span>
-                          ) : (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(100, 116, 139, 0.1)', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
-                              <EyeOff size={12} /> Bản nháp
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ padding: '15px 30px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '15px', alignItems: 'center' }}>
-                            <Link href={`/admin/posts/${post.id}/edit`} style={{ color: 'var(--secondary)', display: 'flex', alignItems: 'center' }} title="Sửa bài viết">
-                              <Edit size={18} />
-                            </Link>
-                            <button onClick={() => handleDelete(post.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center' }} title="Xóa bài viết">
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-                        </td>
+              <>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid var(--border-color)', color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>
+                        <th style={{ padding: '15px 30px' }}>Tiêu đề bài viết</th>
+                        <th style={{ padding: '15px 20px' }}>Chuyên mục</th>
+                        <th style={{ padding: '15px 20px' }}>Ngày đăng</th>
+                        <th style={{ padding: '15px 20px' }}>Trạng thái</th>
+                        <th style={{ padding: '15px 30px', textAlign: 'right' }}>Thao tác</th>
                       </tr>
+                    </thead>
+                    <tbody style={{ fontSize: '0.95rem', color: 'var(--text-dark)' }}>
+                      {currentPosts.map((post) => (
+                        <tr key={post.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                          <td style={{ padding: '15px 30px', fontWeight: 500 }}>
+                            <Link href={`/post/${post.slug}`} target="_blank" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
+                              {post.title}
+                            </Link>
+                          </td>
+                          <td style={{ padding: '15px 20px', color: 'var(--text-muted)' }}>
+                            {post.category.name}
+                          </td>
+                          <td style={{ padding: '15px 20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                              <Calendar size={14} /> {new Date(post.createdAt).toLocaleDateString('vi-VN')}
+                            </span>
+                          </td>
+                          <td style={{ padding: '15px 20px' }}>
+                            {post.published ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(34, 197, 94, 0.1)', color: '#166534', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
+                                <Globe size={12} /> Công khai
+                              </span>
+                            ) : (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(100, 116, 139, 0.1)', color: '#475569', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 }}>
+                                <EyeOff size={12} /> Bản nháp
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: '15px 30px', textAlign: 'right' }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '15px', alignItems: 'center' }}>
+                              <Link href={`/admin/posts/${post.id}/edit`} style={{ color: 'var(--secondary)', display: 'flex', alignItems: 'center' }} title="Sửa bài viết">
+                                <Edit size={18} />
+                              </Link>
+                              <button onClick={() => handleDelete(post.id)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center' }} title="Xóa bài viết">
+                                <Trash2 size={18} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', padding: '20px 30px', borderTop: '1px solid var(--border-color)', backgroundColor: '#fafafa' }}>
+                    <button
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border-color)',
+                        backgroundColor: '#ffffff',
+                        color: currentPage === 1 ? 'var(--text-muted)' : 'var(--primary)',
+                        cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+                        fontSize: '0.85rem',
+                        fontWeight: 500,
+                      }}
+                    >
+                      Trước
+                    </button>
+                    
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '4px',
+                          border: page === currentPage ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+                          backgroundColor: page === currentPage ? 'var(--primary)' : '#ffffff',
+                          color: page === currentPage ? '#ffffff' : 'var(--primary)',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {page}
+                      </button>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                    
+                    <button
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border-color)',
+                        backgroundColor: '#ffffff',
+                        color: currentPage === totalPages ? 'var(--text-muted)' : 'var(--primary)',
+                        cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+                        fontSize: '0.85rem',
+                        fontWeight: 500,
+                      }}
+                    >
+                      Sau
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         ) : (
