@@ -1,12 +1,38 @@
 import { db } from "@/lib/db";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import FloatingContact from "@/components/FloatingContact";
+import { siteConfig } from "@/lib/siteConfig";
 import "./globals.css";
 import { unstable_cache } from "next/cache";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
-  title: "Luật Ngọc An | Điểm Tựa Pháp Lý Vững Chắc",
-  description: "Văn phòng Luật Ngọc An chuyên cung cấp các dịch vụ luật sư tư vấn đất đai, hôn nhân gia đình, thừa kế, dân sự, hình sự và doanh nghiệp tại TP. Hồ Chí Minh.",
+  metadataBase: new URL(siteConfig.url),
+  title: {
+    default: `${siteConfig.name} | ${siteConfig.tagline}`,
+    template: `%s | ${siteConfig.name}`,
+  },
+  description: siteConfig.description,
+  keywords: [
+    "luật sư tư vấn",
+    "văn phòng luật sư",
+    "Luật Ngọc An",
+    "luật sư đất đai",
+    "luật sư hôn nhân gia đình",
+    "luật sư thừa kế",
+    "luật sư hình sự",
+    "luật sư doanh nghiệp",
+    "tư vấn pháp luật TP.HCM",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "vi_VN",
+    siteName: siteConfig.fullName,
+    title: `${siteConfig.name} | ${siteConfig.tagline}`,
+    description: siteConfig.description,
+  },
 };
 
 const getLayoutCategories = unstable_cache(
@@ -20,8 +46,8 @@ const getLayoutCategories = unstable_cache(
       orderBy: { name: "asc" },
     });
   },
-  ['layout-categories'],
-  { revalidate: 3600, tags: ['categories-list'] }
+  ["layout-categories"],
+  { revalidate: 3600, tags: ["categories-list"] }
 );
 
 export default async function RootLayout({ children }) {
@@ -38,6 +64,7 @@ export default async function RootLayout({ children }) {
         <Navbar categories={categories} />
         <main style={{ minHeight: "60vh" }}>{children}</main>
         <Footer categories={categories} />
+        <FloatingContact />
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Mail, Phone, MapPin, Shield } from 'lucide-react';
+import { Mail, Phone, MapPin, Shield, Clock } from 'lucide-react';
+import { siteConfig } from '@/lib/siteConfig';
 
 export default function Footer({ categories }) {
   return (
@@ -8,13 +9,13 @@ export default function Footer({ categories }) {
         <div className="footer-col footer-about">
           <h3>LUẬT NGỌC AN</h3>
           <p>
-            Văn phòng Luật Ngọc An tự hào là điểm tựa pháp lý đáng tin cậy của quý khách hàng.
+            {siteConfig.fullName} tự hào là điểm tựa pháp lý đáng tin cậy của quý khách hàng.
             Với đội ngũ luật sư tận tâm, chuyên môn vững vàng, giàu kinh nghiệm thực chiến,
-            chúng tôi cam kết đem lại phương án tối ưu và bảo vệ tối đa quyền lợi cho khách hàng.
+            chúng tôi cam kết đem lại phương án tối ưu và bảo vệ tối đa quyền lợi hợp pháp cho khách hàng.
           </p>
-          <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', opacity: 0.7 }}>
+          <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', opacity: 0.78 }}>
             <Shield size={14} />
-            Bảo mật thông tin khách hàng tuyệt đối.
+            Bảo mật thông tin khách hàng tuyệt đối theo Quy tắc đạo đức Luật sư.
           </p>
         </div>
 
@@ -26,6 +27,11 @@ export default function Footer({ categories }) {
                 <Link href={`/category/${cat.slug}`}>{cat.name}</Link>
               </li>
             ))}
+            <li>
+              <Link href="/posts" style={{ color: 'var(--accent)' }}>
+                Xem tất cả bài viết pháp luật &rarr;
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -34,23 +40,36 @@ export default function Footer({ categories }) {
           <ul className="footer-contact-list">
             <li className="footer-contact-item">
               <MapPin size={18} />
-              <span>Tầng 5, Tòa nhà Ngọc An, 123 Lê Lợi, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh</span>
+              <span>{siteConfig.address}</span>
             </li>
             <li className="footer-contact-item">
               <Phone size={16} />
-              <span>0909 123 456 - 0908 765 432</span>
+              <span>
+                <a href={siteConfig.hotlinePrimaryHref}>{siteConfig.hotlinePrimary}</a>
+                {' - '}
+                <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+              </span>
             </li>
             <li className="footer-contact-item">
               <Mail size={16} />
-              <span>contact@luatngocan.example.com</span>
+              <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+            </li>
+            <li className="footer-contact-item">
+              <Clock size={16} />
+              <span>{siteConfig.workingHours}</span>
             </li>
           </ul>
         </div>
       </div>
-      
+
       <div className="container footer-bottom">
-        <p>&copy; {new Date().getFullYear()} Luật Ngọc An. Tất cả quyền lợi được bảo lưu. Điểm tựa pháp lý vững chắc.</p>
-        <p style={{ marginTop: 5, fontSize: '0.75rem' }}>
+        <p style={{ marginBottom: 8, fontSize: '0.8rem', opacity: 0.85 }}>
+          Lưu ý: Các bài viết trên website chỉ mang tính chất tham khảo pháp lý chung, không thay thế cho ý kiến tư vấn pháp lý chính thức đối với từng hồ sơ cụ thể.
+        </p>
+        <p>&copy; {new Date().getFullYear()} {siteConfig.fullName}. Tất cả quyền lợi được bảo lưu. {siteConfig.tagline}.</p>
+        <p style={{ marginTop: 6, fontSize: '0.75rem' }}>
+          <Link href="/about" style={{ marginRight: 12, textDecoration: 'underline' }}>Giới thiệu</Link>
+          <Link href="/contact" style={{ marginRight: 12, textDecoration: 'underline' }}>Đặt lịch tư vấn</Link>
           <Link href="/login" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Quản trị viên Đăng nhập</Link>
         </p>
       </div>

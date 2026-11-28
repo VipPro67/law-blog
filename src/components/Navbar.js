@@ -2,14 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X, ChevronDown, Phone, Mail, MapPin, Search } from 'lucide-react';
+import { siteConfig } from '@/lib/siteConfig';
 
 export default function Navbar({ categories }) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
+  const pathname = usePathname();
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -21,6 +23,11 @@ export default function Navbar({ categories }) {
     setIsOpen(false);
   };
 
+  const isActive = (href) => {
+    if (href === '/') return pathname === '/';
+    return pathname?.startsWith(href);
+  };
+
   return (
     <>
       {/* Header Top */}
@@ -29,11 +36,11 @@ export default function Navbar({ categories }) {
           <ul className="header-info-list">
             <li className="header-info-item">
               <MapPin size={14} />
-              <span>Tầng 5, Tòa nhà Ngọc An, 123 Lê Lợi, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh</span>
+              <span>{siteConfig.address}</span>
             </li>
             <li className="header-info-item">
               <Mail size={14} />
-              <span>contact@luatngocan.example.com</span>
+              <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
             </li>
           </ul>
           <ul className="header-top-links">
@@ -51,10 +58,10 @@ export default function Navbar({ categories }) {
       <header className="header-main">
         <div className="container">
           <Link href="/" className="brand">
-            <div className="brand-logo">NA</div>
+            <div className="brand-logo">{siteConfig.shortLogo}</div>
             <div className="brand-text">
               <h1>LUẬT NGỌC AN</h1>
-              <p>Điểm tựa pháp lý vững chắc</p>
+              <p>{siteConfig.tagline}</p>
             </div>
           </Link>
           <div className="hotline-banner">
@@ -62,42 +69,78 @@ export default function Navbar({ categories }) {
               <Phone size={20} />
             </div>
             <div className="hotline-numbers">
-              <span className="hotline-label">Hotline 24/7</span>
-              <span className="hotline-val">0909 123 456</span>
-              <span className="hotline-val">0908 765 432</span>
+              <span className="hotline-label">Hotline tư vấn 24/7</span>
+              <a href={siteConfig.hotlinePrimaryHref} className="hotline-val">
+                {siteConfig.hotlinePrimary}
+              </a>
+              <a href={siteConfig.hotlineSecondaryHref} className="hotline-val">
+                {siteConfig.hotlineSecondary}
+              </a>
             </div>
           </div>
         </div>
       </header>
 
       {/* Navigation Bar */}
-      <nav className="navbar-section">
+      <nav className="navbar-section" aria-label="Điều hướng chính">
         <div className="container navbar-container">
-          <button className="menu-toggle" onClick={() => setIsOpen(!isOpen)} aria-label="Toggle navigation">
+          <button
+            className="menu-toggle"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label={isOpen ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={isOpen}
+          >
             {isOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
-          
+
           <ul className={`nav-menu ${isOpen ? 'open' : ''}`}>
             <li className="nav-item">
-              <Link href="/" className="nav-link" onClick={() => setIsOpen(false)}>Trang chủ</Link>
+              <Link
+                href="/"
+                className="nav-link"
+                style={isActive('/') ? { backgroundColor: 'var(--primary)', color: 'var(--accent)' } : undefined}
+                onClick={() => setIsOpen(false)}
+              >
+                Trang chủ
+              </Link>
             </li>
             <li className="nav-item">
-              <Link href="/about" className="nav-link" onClick={() => setIsOpen(false)}>Giới thiệu</Link>
+              <Link
+                href="/about"
+                className="nav-link"
+                style={isActive('/about') ? { backgroundColor: 'var(--primary)', color: 'var(--accent)' } : undefined}
+                onClick={() => setIsOpen(false)}
+              >
+                Giới thiệu
+              </Link>
             </li>
             <li className={`nav-item ${activeDropdown ? 'active' : ''}`}>
-              <a href="#" className="nav-link" onClick={(e) => {
-                e.preventDefault();
-                setActiveDropdown(!activeDropdown);
-              }}>
+              <button
+                type="button"
+                className="nav-link"
+                style={{
+                  background: isActive('/category') ? 'var(--primary)' : 'none',
+                  color: isActive('/category') ? 'var(--accent)' : undefined,
+                  border: 'none',
+                  cursor: 'pointer',
+                  width: '100%',
+                  textAlign: 'left',
+                }}
+                onClick={() => setActiveDropdown(!activeDropdown)}
+                aria-expanded={activeDropdown}
+              >
                 Dịch vụ luật sư <ChevronDown size={14} style={{ marginLeft: 4 }} />
-              </a>
+              </button>
               <ul className="dropdown-menu">
                 {categories.map((cat) => (
                   <li key={cat.id} className="dropdown-item">
-                    <Link href={`/category/${cat.slug}`} onClick={() => {
-                      setIsOpen(false);
-                      setActiveDropdown(false);
-                    }}>
+                    <Link
+                      href={`/category/${cat.slug}`}
+                      onClick={() => {
+                        setIsOpen(false);
+                        setActiveDropdown(false);
+                      }}
+                    >
                       {cat.name}
                     </Link>
                   </li>
@@ -105,23 +148,49 @@ export default function Navbar({ categories }) {
               </ul>
             </li>
             <li className="nav-item">
-              <Link href="/posts" className="nav-link" onClick={() => setIsOpen(false)}>Tin tức & Văn bản</Link>
+              <Link
+                href="/posts"
+                className="nav-link"
+                style={isActive('/posts') || isActive('/post/') ? { backgroundColor: 'var(--primary)', color: 'var(--accent)' } : undefined}
+                onClick={() => setIsOpen(false)}
+              >
+                Kiến thức pháp luật
+              </Link>
             </li>
             <li className="nav-item">
-              <Link href="/contact" className="nav-link" onClick={() => setIsOpen(false)}>Liên hệ</Link>
+              <Link
+                href="/contact"
+                className="nav-link"
+                style={isActive('/contact') ? { backgroundColor: 'var(--primary)', color: 'var(--accent)' } : undefined}
+                onClick={() => setIsOpen(false)}
+              >
+                Liên hệ
+              </Link>
             </li>
           </ul>
 
           {/* Search Box */}
-          <form onSubmit={handleSearch} style={{ display: 'flex', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '4px', padding: '2px 8px', border: '1px solid rgba(255,255,255,0.2)', marginLeft: '15px' }}>
+          <form onSubmit={handleSearch} className="navbar-search" role="search">
             <input
               type="text"
               placeholder="Tìm kiếm bài viết..."
+              aria-label="Tìm kiếm bài viết pháp luật"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ background: 'none', border: 'none', color: '#fff', outline: 'none', fontSize: '0.85rem', padding: '4px', width: '150px' }}
             />
-            <button type="submit" style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: '2px', display: 'flex', alignItems: 'center' }}>
+            <button
+              type="submit"
+              aria-label="Tìm kiếm"
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--accent)',
+                cursor: 'pointer',
+                padding: '2px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
               <Search size={16} />
             </button>
           </form>

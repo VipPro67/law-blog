@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 
+const ALLOWED_STATUSES = ['PENDING', 'RESOLVED'];
+
 export async function GET() {
   const session = await getAdminSession();
   if (!session) {
@@ -31,8 +33,8 @@ export async function PATCH(req) {
     const body = await req.json();
     const { id, status } = body;
 
-    if (!id || !status) {
-      return NextResponse.json({ error: 'Thiếu ID hoặc Trạng thái' }, { status: 400 });
+    if (!id || !status || !ALLOWED_STATUSES.includes(status)) {
+      return NextResponse.json({ error: 'Thiếu ID hoặc trạng thái không hợp lệ' }, { status: 400 });
     }
 
     const updated = await db.consultation.update({

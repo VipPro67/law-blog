@@ -44,10 +44,17 @@ export async function POST(req) {
     );
 
     // Set cookie
+    const forwardedProto = req.headers.get('x-forwarded-proto');
+    const isHttps = forwardedProto === 'https' || req.url.startsWith('https://');
+    const useSecureCookie =
+      process.env.COOKIE_SECURE !== undefined
+        ? process.env.COOKIE_SECURE === 'true'
+        : isHttps;
+
     const cookieStore = await cookies();
     cookieStore.set('token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: useSecureCookie,
       sameSite: 'strict',
       maxAge: 60 * 60 * 24, // 1 day
       path: '/',

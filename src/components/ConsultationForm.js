@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Send, CheckCircle2 } from 'lucide-react';
+import { Send, CheckCircle2, Lock } from 'lucide-react';
 
 export default function ConsultationForm({ categories }) {
   const [formData, setFormData] = useState({
@@ -20,8 +20,8 @@ export default function ConsultationForm({ categories }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.phone || !formData.category) {
-      setStatus({ type: 'error', message: 'Vui lòng nhập Tên, Số điện thoại và chọn Dịch vụ tư vấn.' });
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.category) {
+      setStatus({ type: 'error', message: 'Vui lòng nhập Họ tên, Số điện thoại và chọn Lĩnh vực tư vấn.' });
       return;
     }
 
@@ -45,7 +45,7 @@ export default function ConsultationForm({ categories }) {
 
       setStatus({
         type: 'success',
-        message: 'Đăng ký tư vấn thành công! Luật sư Ngọc An sẽ liên hệ với bạn trong thời gian sớm nhất.'
+        message: 'Đăng ký tư vấn thành công! Luật sư chuyên trách của Luật Ngọc An sẽ liên hệ với bạn trong thời gian sớm nhất.',
       });
       setFormData({
         name: '',
@@ -57,7 +57,7 @@ export default function ConsultationForm({ categories }) {
     } catch (err) {
       setStatus({
         type: 'error',
-        message: err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại sau.'
+        message: err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại sau.',
       });
     } finally {
       setLoading(false);
@@ -65,22 +65,24 @@ export default function ConsultationForm({ categories }) {
   };
 
   return (
-    <div className="contact-form-panel">
-      <h3>Đăng Ký Tư Vấn Miễn Phí</h3>
-      
+    <div className="contact-form-panel" id="tu-van-form">
+      <h3>Đăng Ký Tư Vấn Pháp Lý</h3>
+
       {status.message && (
-        <div style={{
-          padding: '12px 16px',
-          borderRadius: '4px',
-          marginBottom: '20px',
-          fontSize: '0.95rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          backgroundColor: status.type === 'success' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-          color: status.type === 'success' ? '#166534' : '#991b1b',
-          border: `1px solid ${status.type === 'success' ? '#bbf7d0' : '#fecaca'}`
-        }}>
+        <div
+          style={{
+            padding: '12px 16px',
+            borderRadius: '4px',
+            marginBottom: '20px',
+            fontSize: '0.95rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            backgroundColor: status.type === 'success' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+            color: status.type === 'success' ? '#166534' : '#991b1b',
+            border: `1px solid ${status.type === 'success' ? '#bbf7d0' : '#fecaca'}`,
+          }}
+        >
           {status.type === 'success' && <CheckCircle2 size={18} />}
           <span>{status.message}</span>
         </div>
@@ -94,14 +96,15 @@ export default function ConsultationForm({ categories }) {
             id="name"
             name="name"
             className="form-input"
-            placeholder="Ví dụ: Nguyễn Văn A"
+            placeholder="Ví dụ: Nguyễn Minh Quân"
             value={formData.name}
             onChange={handleChange}
+            maxLength={120}
             required
           />
         </div>
-        
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+
+        <div className="form-row-2">
           <div className="form-group">
             <label className="form-label" htmlFor="phone">Số Điện Thoại *</label>
             <input
@@ -109,9 +112,10 @@ export default function ConsultationForm({ categories }) {
               id="phone"
               name="phone"
               className="form-input"
-              placeholder="Ví dụ: 0987xxxxxx"
+              placeholder="Ví dụ: 0909 123 456"
               value={formData.phone}
               onChange={handleChange}
+              maxLength={20}
               required
             />
           </div>
@@ -122,9 +126,10 @@ export default function ConsultationForm({ categories }) {
               id="email"
               name="email"
               className="form-input"
-              placeholder="Ví dụ: name@gmail.com"
+              placeholder="Ví dụ: ten@domain.com"
               value={formData.email}
               onChange={handleChange}
+              maxLength={120}
             />
           </div>
         </div>
@@ -149,21 +154,28 @@ export default function ConsultationForm({ categories }) {
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="notes">Tóm Tắt Nội Vụ (Không bắt buộc)</label>
+          <label className="form-label" htmlFor="notes">Tóm Tắt Nội Dung Vụ Việc (Không bắt buộc)</label>
           <textarea
             id="notes"
             name="notes"
             rows="3"
             className="form-textarea"
-            placeholder="Mô tả sơ qua vụ việc của bạn..."
+            placeholder="Mô tả ngắn gọn vấn đề pháp lý bạn đang gặp phải..."
             value={formData.notes}
             onChange={handleChange}
+            maxLength={3000}
           ></textarea>
         </div>
 
         <button type="submit" className="btn btn-primary" style={{ width: '100%', cursor: 'pointer' }} disabled={loading}>
-          {loading ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}
+          <Send size={16} />
+          {loading ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu tư vấn'}
         </button>
+
+        <p style={{ marginTop: '12px', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Lock size={13} />
+          Thông tin hồ sơ của quý khách được bảo mật tuyệt đối theo Quy tắc đạo đức Luật sư.
+        </p>
       </form>
     </div>
   );

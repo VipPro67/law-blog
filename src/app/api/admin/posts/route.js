@@ -4,6 +4,18 @@ import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
+function slugifyVietnamese(text) {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^0-9a-z-\s]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
 export async function GET() {
   const session = await getAdminSession();
   if (!session) {
@@ -20,7 +32,7 @@ export async function GET() {
       },
     });
     return NextResponse.json(posts);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Lỗi tải danh sách bài viết' }, { status: 500 });
   }
 }
@@ -33,11 +45,11 @@ export async function POST(req) {
 
   try {
     const formData = await req.formData();
-    const title = formData.get('title');
-    const slug = formData.get('slug');
-    const summary = formData.get('summary');
-    const content = formData.get('content');
-    const categoryId = formData.get('categoryId');
+    const title = (formData.get('title') || '').toString().trim();
+    const rawSlug = (formData.get('slug') || '').toString().trim();
+    const summary = (formData.get('summary') || '').toString().trim();
+    const content = (formData.get('content') || '').toString();
+    const categoryId = (formData.get('categoryId') || '').toString().trim();
     const published = formData.get('published');
     const thumbnailFile = formData.get('thumbnail');
 
@@ -45,22 +57,17 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Vui lòng nhập đầy đủ thông tin bắt buộc' }, { status: 400 });
     }
 
-    // Auto-generate slug if not provided
-    const postSlug = slug || title
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[đĐ]/g, "d")
-      .replace(/([^0-9a-z-\s])/g, "")
-      .replace(/(\s+)/g, "-")
-      .trim();
+    const postSlug = slugifyVietnamese(rawSlug || title) || `bai-viet-${Date.now()}`;
 
     // Check slug uniqueness
     const existing = await db.post.findUnique({
       where: { slug: postSlug },
     });
     if (existing) {
-      return NextResponse.json({ error: 'Đường dẫn (slug) đã tồn tại, vui lòng thay đổi tiêu đề hoặc nhập slug riêng biệt.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Đường dẫn (slug) đã tồn tại, vui lòng thay đổi tiêu đề hoặc nhập slug riêng biệt.' },
+        { status: 400 }
+      );
     }
 
     // Process thumbnail if provided
@@ -81,16 +88,16 @@ export async function POST(req) {
         summary,
         content,
         categoryId,
-        published: published === 'true' ? true : false,
+        published: published === 'true',
         thumbnail,
       },
     });
 
-    // Revalidate paths for ISR
+    // Revalidate paths & tags
     try {
       const category = await db.category.findUnique({
         where: { id: categoryId },
-        select: { slug: true }
+        select: { slug: true },
       });
       revalidatePath(`/post/${postSlug}`);
       if (category) {
@@ -98,8 +105,8 @@ export async function POST(req) {
       }
       revalidatePath('/');
       revalidatePath('/posts');
-      revalidateTag('posts-list');
-      revalidateTag('categories-list');
+      revalidateTag('posts-list', { expire: 0 });
+      revalidateTag('categories-list', { expire: 0 });
     } catch (revalError) {
       console.error('Failed to revalidate paths after creation:', revalError);
     }

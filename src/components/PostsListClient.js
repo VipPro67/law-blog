@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import ViewToggle from './ViewToggle';
-import { Calendar, Tag } from 'lucide-react';
+import { Calendar, Tag, Scale } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 
-export default function PostsListClient({ 
-  posts, 
-  showViewToggle = true, 
-  clientSideSearch = false, 
-  clientSidePagination = false 
+export default function PostsListClient({
+  posts,
+  showViewToggle = true,
+  clientSideSearch = false,
+  clientSidePagination = false,
 }) {
   const searchParams = useSearchParams();
   const searchVal = clientSideSearch ? (searchParams ? searchParams.get('search') || '' : '') : '';
@@ -38,7 +38,7 @@ export default function PostsListClient({
   }
 
   // Paginated posts
-  const paginatedPosts = clientSidePagination 
+  const paginatedPosts = clientSidePagination
     ? filteredPosts.slice((currentPage - 1) * postsPerPage, currentPage * postsPerPage)
     : filteredPosts;
 
@@ -47,7 +47,14 @@ export default function PostsListClient({
   return (
     <>
       {showViewToggle && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '25px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', flexWrap: 'wrap', gap: '12px' }}>
+          {clientSideSearch && searchVal ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem' }}>
+              Kết quả tìm kiếm cho <strong>&ldquo;{searchVal}&rdquo;</strong>: {filteredPosts.length} bài viết
+            </p>
+          ) : (
+            <span />
+          )}
           <ViewToggle viewMode={viewMode} onViewChange={setViewMode} />
         </div>
       )}
@@ -64,17 +71,28 @@ export default function PostsListClient({
             <div className="news-grid">
               {paginatedPosts.map((post) => (
                 <div key={post.id} className="news-card">
-                  <div 
-                    className="news-image" 
-                    style={{ backgroundImage: `url('${post.thumbnail}')` }}
-                  >
-                    <span className="news-category">{post.category?.name}</span>
-                  </div>
+                  <Link href={`/post/${post.slug}`} style={{ display: 'block' }}>
+                    {post.thumbnail ? (
+                      <div
+                        className="news-image"
+                        style={{ backgroundImage: `url('${post.thumbnail}')` }}
+                      >
+                        <span className="news-category">{post.category?.name}</span>
+                      </div>
+                    ) : (
+                      <div className="news-image-fallback">
+                        <Scale size={44} />
+                        <span className="news-category">{post.category?.name}</span>
+                      </div>
+                    )}
+                  </Link>
                   <div className="news-body">
                     <div className="news-date">
                       {new Date(post.createdAt).toLocaleDateString('vi-VN')}
                     </div>
-                    <h3 className="news-card-title">{post.title}</h3>
+                    <h3 className="news-card-title">
+                      <Link href={`/post/${post.slug}`}>{post.title}</Link>
+                    </h3>
                     <p className="news-excerpt">{post.summary}</p>
                     <Link href={`/post/${post.slug}`} className="news-readmore">
                       Đọc chi tiết &rarr;
@@ -86,55 +104,32 @@ export default function PostsListClient({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {paginatedPosts.map((post) => (
-                <div
-                  key={post.id}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid var(--border-color)',
-                    borderRadius: '8px',
-                    padding: '20px',
-                    display: 'grid',
-                    gridTemplateColumns: '280px 1fr',
-                    gap: '20px',
-                    alignItems: 'start',
-                    transition: 'all 0.3s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.boxShadow = 'var(--shadow-md)';
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.boxShadow = 'none';
-                    e.currentTarget.style.transform = 'translateY(0)';
-                  }}
-                >
+                <div key={post.id} className="news-list-card">
                   {/* Image */}
-                  <div
-                    style={{
-                      backgroundImage: `url('${post.thumbnail || 'https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=400'}')`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      borderRadius: '4px',
-                      minHeight: '180px',
-                      position: 'relative',
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '10px',
-                        right: '10px',
-                        backgroundColor: 'var(--accent)',
-                        color: 'white',
-                        padding: '4px 10px',
-                        borderRadius: '20px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {post.category?.name}
-                    </span>
-                  </div>
+                  <Link href={`/post/${post.slug}`} style={{ display: 'block' }}>
+                    {post.thumbnail ? (
+                      <div
+                        style={{
+                          backgroundImage: `url('${post.thumbnail}')`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          borderRadius: '4px',
+                          minHeight: '180px',
+                          position: 'relative',
+                        }}
+                      >
+                        <span className="news-category">{post.category?.name}</span>
+                      </div>
+                    ) : (
+                      <div
+                        className="news-image-fallback"
+                        style={{ borderRadius: '4px', minHeight: '180px', height: '180px' }}
+                      >
+                        <Scale size={40} />
+                        <span className="news-category">{post.category?.name}</span>
+                      </div>
+                    )}
+                  </Link>
 
                   {/* Content */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -148,7 +143,7 @@ export default function PostsListClient({
                     </div>
 
                     <h3 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--primary)', margin: '5px 0', lineHeight: 1.3 }}>
-                      {post.title}
+                      <Link href={`/post/${post.slug}`}>{post.title}</Link>
                     </h3>
 
                     <p style={{ color: '#475569', lineHeight: 1.5, margin: '5px 0' }}>
@@ -166,10 +161,10 @@ export default function PostsListClient({
 
           {/* Pagination Controls */}
           {clientSidePagination && totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '40px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '40px', flexWrap: 'wrap' }}>
               <button
                 disabled={currentPage === 1}
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                 style={{
                   padding: '8px 16px',
                   fontSize: '0.85rem',
@@ -184,7 +179,7 @@ export default function PostsListClient({
               >
                 &larr; Trước
               </button>
-              
+
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                 <button
                   key={page}
@@ -208,10 +203,10 @@ export default function PostsListClient({
                   {page}
                 </button>
               ))}
-              
+
               <button
                 disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                 style={{
                   padding: '8px 16px',
                   fontSize: '0.85rem',

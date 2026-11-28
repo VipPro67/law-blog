@@ -4,6 +4,18 @@ import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
+function slugifyVietnamese(text) {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^0-9a-z-\s]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
 export async function PUT(req, { params }) {
   const session = await getAdminSession();
   if (!session) {
@@ -13,27 +25,59 @@ export async function PUT(req, { params }) {
   const { id } = await params;
 
   try {
+    const existingPost = await db.post.findUnique({
+      where: { id },
+      select: {
+        slug: true,
+        category: { select: { slug: true } },
+      },
+    });
+
+    if (!existingPost) {
+      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+    }
+
     const formData = await req.formData();
-    const title = formData.get('title');
-    const slug = formData.get('slug');
-    const summary = formData.get('summary');
-    const content = formData.get('content');
-    const categoryId = formData.get('categoryId');
+    const title = (formData.get('title') || '').toString().trim();
+    const rawSlug = (formData.get('slug') || '').toString().trim();
+    const summary = (formData.get('summary') || '').toString().trim();
+    const content = (formData.get('content') || '').toString();
+    const categoryId = (formData.get('categoryId') || '').toString().trim();
     const published = formData.get('published');
     const thumbnailFile = formData.get('thumbnail');
+    const removeThumbnail = formData.get('removeThumbnail') === 'true';
 
     if (!title || !summary || !content || !categoryId) {
       return NextResponse.json({ error: 'Vui lòng nhập đầy đủ thông tin bắt buộc' }, { status: 400 });
     }
 
-    // Process thumbnail if provided
-    let updateData = {
+    const postSlug = slugifyVietnamese(rawSlug || title);
+    if (!postSlug) {
+      return NextResponse.json({ error: 'Đường dẫn tĩnh (slug) không hợp lệ' }, { status: 400 });
+    }
+
+    const duplicateSlug = await db.post.findFirst({
+      where: {
+        slug: postSlug,
+        NOT: { id },
+      },
+      select: { id: true },
+    });
+
+    if (duplicateSlug) {
+      return NextResponse.json(
+        { error: 'Đường dẫn (slug) đã tồn tại ở một bài viết khác, vui lòng chọn slug khác.' },
+        { status: 400 }
+      );
+    }
+
+    const updateData = {
       title,
-      slug,
+      slug: postSlug,
       summary,
       content,
       categoryId,
-      published: published === 'true' ? true : false,
+      published: published === 'true',
     };
 
     if (thumbnailFile && thumbnailFile.size > 0) {
@@ -44,6 +88,8 @@ export async function PUT(req, { params }) {
       } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
+    } else if (removeThumbnail) {
+      updateData.thumbnail = null;
     }
 
     const updated = await db.post.update({
@@ -51,20 +97,24 @@ export async function PUT(req, { params }) {
       data: updateData,
     });
 
-    // Revalidate paths for ISR
+    // Revalidate old & new paths + cache tags
     try {
       const category = await db.category.findUnique({
         where: { id: categoryId },
-        select: { slug: true }
+        select: { slug: true },
       });
+      revalidatePath(`/post/${existingPost.slug}`);
       revalidatePath(`/post/${updated.slug}`);
+      if (existingPost.category?.slug) {
+        revalidatePath(`/category/${existingPost.category.slug}`);
+      }
       if (category) {
         revalidatePath(`/category/${category.slug}`);
       }
       revalidatePath('/');
       revalidatePath('/posts');
-      revalidateTag('posts-list');
-      revalidateTag('categories-list');
+      revalidateTag('posts-list', { expire: 0 });
+      revalidateTag('categories-list', { expire: 0 });
     } catch (revalError) {
       console.error('Failed to revalidate paths after update:', revalError);
     }
@@ -85,15 +135,14 @@ export async function DELETE(req, { params }) {
   const { id } = await params;
 
   try {
-    // Fetch post details first for revalidation
     const postToDelete = await db.post.findUnique({
       where: { id },
       select: {
         slug: true,
         category: {
-          select: { slug: true }
-        }
-      }
+          select: { slug: true },
+        },
+      },
     });
 
     await db.post.delete({
@@ -108,15 +157,15 @@ export async function DELETE(req, { params }) {
         }
         revalidatePath('/');
         revalidatePath('/posts');
-        revalidateTag('posts-list');
-        revalidateTag('categories-list');
+        revalidateTag('posts-list', { expire: 0 });
+        revalidateTag('categories-list', { expire: 0 });
       } catch (revalError) {
         console.error('Failed to revalidate paths after delete:', revalError);
       }
     }
 
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Lỗi xóa bài viết' }, { status: 500 });
   }
 }

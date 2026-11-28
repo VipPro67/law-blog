@@ -29,7 +29,7 @@ export default function NewPostForm({ categories }) {
     if (file) {
       // Validate file
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      const maxSize = 5 * 1024 * 1024; // 5MB
+      const maxSize = 2 * 1024 * 1024; // 2MB
 
       if (!allowedTypes.includes(file.type)) {
         setError('Chỉ hỗ trợ định dạng: JPEG, PNG, WebP, GIF');
@@ -37,7 +37,7 @@ export default function NewPostForm({ categories }) {
       }
 
       if (file.size > maxSize) {
-        setError('Kích thước ảnh không được vượt quá 5MB');
+        setError('Kích thước ảnh không được vượt quá 2MB');
         return;
       }
 
@@ -128,7 +128,7 @@ export default function NewPostForm({ categories }) {
                 type="text"
                 id="title"
                 className="form-input"
-                placeholder="Nhập tiều đề bài viết..."
+                placeholder="Nhập tiêu đề bài viết..."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -167,7 +167,7 @@ export default function NewPostForm({ categories }) {
 
             <div className="form-group">
               <label className="form-label" htmlFor="thumbnail">Ảnh bìa (Thumbnail) - Không bắt buộc</label>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '10px' }}>Hỗ trợ: JPEG, PNG, WebP, GIF. Tối đa 5MB</p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '10px' }}>Hỗ trợ: JPEG, PNG, WebP, GIF. Tối đa 2MB</p>
               
               {thumbnailPreview ? (
                 <div style={{ position: 'relative', marginBottom: '15px', borderRadius: '4px', overflow: 'hidden', border: '2px solid var(--accent)' }}>

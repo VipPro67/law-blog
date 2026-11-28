@@ -20,6 +20,7 @@ export default function EditPostForm({ post, categories }) {
   const [published, setPublished] = useState(post.published ?? true);
   const [thumbnail, setThumbnail] = useState(null);
   const [thumbnailPreview, setThumbnailPreview] = useState(post.thumbnail || '');
+  const [removeThumbnail, setRemoveThumbnail] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -29,7 +30,7 @@ export default function EditPostForm({ post, categories }) {
     if (file) {
       // Validate file
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      const maxSize = 5 * 1024 * 1024; // 5MB
+      const maxSize = 2 * 1024 * 1024; // 2MB
 
       if (!allowedTypes.includes(file.type)) {
         setError('Chỉ hỗ trợ định dạng: JPEG, PNG, WebP, GIF');
@@ -37,11 +38,12 @@ export default function EditPostForm({ post, categories }) {
       }
 
       if (file.size > maxSize) {
-        setError('Kích thước ảnh không được vượt quá 5MB');
+        setError('Kích thước ảnh không được vượt quá 2MB');
         return;
       }
 
       setThumbnail(file);
+      setRemoveThumbnail(false);
       setError('');
 
       // Create preview
@@ -56,6 +58,7 @@ export default function EditPostForm({ post, categories }) {
   const handleRemoveThumbnail = () => {
     setThumbnail(null);
     setThumbnailPreview('');
+    setRemoveThumbnail(true);
   };
 
   const handleSubmit = async (e) => {
@@ -80,6 +83,8 @@ export default function EditPostForm({ post, categories }) {
       
       if (thumbnail) {
         formData.append('thumbnail', thumbnail);
+      } else if (removeThumbnail) {
+        formData.append('removeThumbnail', 'true');
       }
 
       const res = await fetch(`/api/admin/posts/${post.id}`, {
@@ -168,7 +173,7 @@ export default function EditPostForm({ post, categories }) {
 
             <div className="form-group">
               <label className="form-label" htmlFor="thumbnail">Ảnh bìa (Thumbnail) - Không bắt buộc</label>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '10px' }}>Hỗ trợ: JPEG, PNG, WebP, GIF. Tối đa 5MB</p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '10px' }}>Hỗ trợ: JPEG, PNG, WebP, GIF. Tối đa 2MB</p>
               
               {thumbnailPreview ? (
                 <div style={{ position: 'relative', marginBottom: '15px', borderRadius: '4px', overflow: 'hidden', border: '2px solid var(--accent)' }}>

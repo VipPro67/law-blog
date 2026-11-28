@@ -8,13 +8,13 @@ export async function POST(req, { params }) {
   try {
     const post = await db.post.findUnique({
       where: { slug },
+      select: { id: true, published: true },
     });
 
-    if (!post) {
+    if (!post || !post.published) {
       return NextResponse.json({ error: 'Bài viết không tồn tại' }, { status: 404 });
     }
 
-    // Increment views by 1
     const updated = await db.post.update({
       where: { slug },
       data: {
@@ -22,6 +22,7 @@ export async function POST(req, { params }) {
           increment: 1,
         },
       },
+      select: { views: true },
     });
 
     return NextResponse.json({ views: updated.views });
