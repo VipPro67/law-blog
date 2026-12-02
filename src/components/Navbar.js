@@ -29,7 +29,7 @@ export default function Navbar({ categories }) {
   };
 
   return (
-    <>
+    <div className="no-print">
       {/* Header Top */}
       <div className="header-top">
         <div className="container">
@@ -196,6 +196,6 @@ export default function Navbar({ categories }) {
           </form>
         </div>
       </nav>
-    </>
+    </div>
   );
 }

@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import { ChevronRight, Calendar, Tag, Phone, ArrowLeft, Clock, Scale, ShieldAlert } from 'lucide-react';
+import { getAdminSession } from '@/lib/auth';
+import { prepareArticleContent } from '@/lib/legalDocParser';
+import { ChevronRight, Calendar, Tag, Phone, ArrowLeft, Clock, Scale, ShieldAlert, ListOrdered, EyeOff } from 'lucide-react';
 import ViewTracker from '@/components/ViewTracker';
-import ShareButton from '@/components/ShareButton';
+import PostReaderTools from '@/components/PostReaderTools';
+import PostAttachmentsViewer from '@/components/PostAttachmentsViewer';
 import { siteConfig } from '@/lib/siteConfig';
 
 export const revalidate = 300; // Revalidate every 5 minutes (ISR)
@@ -99,16 +102,34 @@ export default async function PostDetailPage({ params }) {
           slug: true,
         },
       },
+      attachments: {
+        select: {
+          id: true,
+          filename: true,
+          mimeType: true,
+          size: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      },
     },
   });
 
-  if (!post || !post.published) {
+  if (!post) {
     notFound();
   }
 
-  const readingMinutes = estimateReadingMinutes(post.content);
+  let isAdminPreview = false;
+  if (!post.published) {
+    const session = await getAdminSession();
+    if (!session) {
+      notFound();
+    }
+    isAdminPreview = true;
+  }
 
-  // Fetch sidebar data in parallel
+  const readingMinutes = estimateReadingMinutes(post.content);
+  const { htmlWithAnchors, headings } = prepareArticleContent(post.content);
+
   const [categories, otherPosts] = await Promise.all([
     db.category.findMany({
       select: {
@@ -160,8 +181,22 @@ export default async function PostDetailPage({ params }) {
       />
 
       <div className="container">
+        {isAdminPreview && (
+          <div className="draft-preview-banner no-print">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <EyeOff size={18} />
+              <span>
+                <strong>Chế độ xem trước Bản nháp:</strong> Bài viết này chưa được công khai với khách truy cập.
+              </span>
+            </div>
+            <Link href={`/admin/posts/${post.id}/edit`} style={{ textDecoration: 'underline', fontWeight: 700 }}>
+              Quay lại chỉnh sửa &rarr;
+            </Link>
+          </div>
+        )}
+
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '28px', flexWrap: 'wrap' }}>
+        <nav aria-label="Breadcrumb" className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '28px', flexWrap: 'wrap' }}>
           <Link href="/">Trang chủ</Link>
           <ChevronRight size={14} />
           <Link href={`/category/${post.category.slug}`}>{post.category.name}</Link>
@@ -173,7 +208,7 @@ export default async function PostDetailPage({ params }) {
 
         <div className="post-detail-grid">
           {/* Main Content Column */}
-          <article style={{ backgroundColor: '#ffffff', padding: '36px', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)' }}>
+          <article className="article-printable" style={{ backgroundColor: '#ffffff', padding: '36px', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)' }}>
             <h1 style={{ fontSize: 'clamp(1.7rem, 3vw, 2.3rem)', color: 'var(--primary)', marginBottom: '18px', lineHeight: 1.25, fontFamily: 'var(--font-title)' }}>
               {post.title}
             </h1>
@@ -189,10 +224,10 @@ export default async function PostDetailPage({ params }) {
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Clock size={14} /> ~{readingMinutes} phút đọc
                 </span>
-                <ViewTracker slug={slug} initialViews={post.views} />
+                {post.published && <ViewTracker slug={slug} initialViews={post.views} />}
               </div>
 
-              <ShareButton title={post.title} />
+              <PostReaderTools title={post.title} />
             </div>
 
             {post.thumbnail && (
@@ -205,15 +240,36 @@ export default async function PostDetailPage({ params }) {
               </div>
             )}
 
-            <div style={{ fontStyle: 'italic', fontSize: '1.08rem', color: '#475569', backgroundColor: '#f1f5f9', padding: '16px 20px', borderRadius: '4px', borderLeft: '4px solid var(--accent)', marginBottom: '28px', lineHeight: 1.55 }}>
+            <div style={{ fontStyle: 'italic', fontSize: '1.08rem', color: '#475569', backgroundColor: '#f1f5f9', padding: '16px 20px', borderRadius: '4px', borderLeft: '4px solid var(--accent)', marginBottom: '26px', lineHeight: 1.55 }}>
               {post.summary}
             </div>
 
+            {/* Table of Contents for multi-section legal articles */}
+            {headings.length >= 2 && (
+              <nav className="post-toc-box no-print" aria-label="Mục lục bài viết">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: 'var(--primary)', marginBottom: '10px', fontSize: '0.98rem' }}>
+                  <ListOrdered size={17} color="var(--accent)" />
+                  <span>Mục lục nội dung</span>
+                </div>
+                <ul className="post-toc-list">
+                  {headings.map((h) => (
+                    <li key={h.id} className={h.level === 3 ? 'toc-sub' : undefined}>
+                      <a href={`#${h.id}`}>{h.text}</a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+
             <div
+              id="article-content-root"
               className="article-body"
-              style={{ lineHeight: 1.7, fontSize: '1.05rem', color: '#334155' }}
-              dangerouslySetInnerHTML={{ __html: post.content }}
+              style={{ lineHeight: 1.75, fontSize: '1.05rem', color: '#334155' }}
+              dangerouslySetInnerHTML={{ __html: htmlWithAnchors }}
             />
+
+            {/* Legal Attachments */}
+            <PostAttachmentsViewer attachments={post.attachments} />
 
             {/* Legal Disclaimer */}
             <div className="legal-disclaimer-box">
@@ -225,7 +281,7 @@ export default async function PostDetailPage({ params }) {
             </div>
 
             {/* In-article CTA */}
-            <div className="post-cta-box">
+            <div className="post-cta-box no-print">
               <div>
                 <h3>Bạn đang gặp vướng mắc pháp lý tương tự?</h3>
                 <p>Kết nối ngay với luật sư chuyên trách của {siteConfig.name} để được phân tích hồ sơ và tư vấn phương án bảo vệ quyền lợi hợp pháp.</p>
@@ -240,7 +296,7 @@ export default async function PostDetailPage({ params }) {
               </div>
             </div>
 
-            <div style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+            <div className="no-print" style={{ marginTop: '32px', paddingTop: '20px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
               <Link href={`/category/${post.category.slug}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--secondary)', fontWeight: 600 }}>
                 <ArrowLeft size={16} /> Xem các bài viết cùng chuyên mục
               </Link>
@@ -251,7 +307,7 @@ export default async function PostDetailPage({ params }) {
           </article>
 
           {/* Sidebar Column */}
-          <aside style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+          <aside className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
             {/* Consultation Widget */}
             <div style={{ backgroundColor: 'var(--primary)', color: 'var(--text-light)', padding: '28px', borderRadius: '8px', boxShadow: 'var(--shadow-md)', borderTop: '4px solid var(--accent)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent)', marginBottom: '10px' }}>

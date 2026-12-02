@@ -1,33 +1,46 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 
 export default function ViewTracker({ slug, initialViews }) {
   const [views, setViews] = useState(initialViews);
-  const [tracked, setTracked] = useState(false);
+  const requestedRef = useRef(false);
 
   useEffect(() => {
-    // Only increment views once per page load
-    if (!tracked) {
-      const incrementViews = async () => {
-        try {
-          const response = await fetch(`/api/posts/${slug}/views`, {
-            method: 'POST',
-          });
-          const data = await response.json();
-          if (response.ok) {
-            setViews(data.views);
-            setTracked(true);
-          }
-        } catch (error) {
-          console.error('Error tracking views:', error);
-        }
-      };
+    if (requestedRef.current) return;
+    requestedRef.current = true;
 
-      incrementViews();
+    const storageKey = `viewed_post_${slug}`;
+    try {
+      if (sessionStorage.getItem(storageKey)) {
+        return;
+      }
+    } catch {
+      // Ignore sessionStorage restrictions
     }
-  }, [slug, tracked]);
+
+    const incrementViews = async () => {
+      try {
+        const response = await fetch(`/api/posts/${slug}/views`, {
+          method: 'POST',
+        });
+        const data = await response.json();
+        if (response.ok && typeof data.views === 'number') {
+          setViews(data.views);
+          try {
+            sessionStorage.setItem(storageKey, '1');
+          } catch {
+            // Ignore
+          }
+        }
+      } catch (error) {
+        console.error('Error tracking views:', error);
+      }
+    };
+
+    incrementViews();
+  }, [slug]);
 
   return (
     <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

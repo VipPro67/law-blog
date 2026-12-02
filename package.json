@@ -16,6 +16,9 @@
     "@tiptap/extension-color": "^3.27.3",
     "@tiptap/extension-file-handler": "^3.27.3",
     "@tiptap/extension-image": "^3.27.3",
+    "@tiptap/extension-link": "^3.27.3",
+    "@tiptap/extension-table": "^3.27.3",
+    "@tiptap/extension-text-align": "^3.27.3",
     "@tiptap/extension-text-style": "^3.27.3",
     "@tiptap/extension-underline": "^3.27.3",
     "@tiptap/pm": "^3.27.3",
@@ -26,11 +29,15 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.24.0",
     "mammoth": "^1.12.0",
+    "marked": "^18.3.0",
     "next": "16.2.10",
     "pg": "^8.22.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "sharp": "^0.35.3"
+    "sanitize-html": "^2.18.2",
+    "sharp": "^0.35.3",
+    "unpdf": "^2.2.3",
+    "word-extractor": "^1.0.4"
   },
   "devDependencies": {
     "@types/pg": "^8.20.0",

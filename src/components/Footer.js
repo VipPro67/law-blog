@@ -4,7 +4,7 @@ import { siteConfig } from '@/lib/siteConfig';
 
 export default function Footer({ categories }) {
   return (
-    <footer className="footer-section">
+    <footer className="footer-section no-print">
       <div className="container footer-grid">
         <div className="footer-col footer-about">
           <h3>LUẬT NGỌC AN</h3>

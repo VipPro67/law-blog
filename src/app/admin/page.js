@@ -9,30 +9,34 @@ export default async function AdminPage() {
     redirect('/login');
   }
 
-  // Fetch posts, consultations, and categories in parallel
   const [posts, consultations, categories] = await Promise.all([
     db.post.findMany({
-      include: { category: true },
-      orderBy: { createdAt: 'desc' }
+      include: {
+        category: true,
+        _count: {
+          select: { attachments: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
     }),
     db.consultation.findMany({
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     }),
     db.category.findMany({
       select: {
         id: true,
-        name: true
+        name: true,
       },
-      orderBy: { name: 'asc' }
-    })
+      orderBy: { name: 'asc' },
+    }),
   ]);
 
   return (
-    <AdminDashboard 
-      initialPosts={posts} 
-      initialConsultations={consultations} 
+    <AdminDashboard
+      initialPosts={posts}
+      initialConsultations={consultations}
       categories={categories}
-      adminUser={session.username} 
+      adminUser={session.username}
     />
   );
 }

@@ -20,6 +20,7 @@ import {
   KeyRound,
   Phone,
   Mail,
+  Paperclip,
 } from 'lucide-react';
 
 export default function AdminDashboard({ initialPosts, initialConsultations, categories, adminUser }) {
@@ -401,6 +402,24 @@ export default function AdminDashboard({ initialPosts, initialConsultations, cat
                             <Link href={`/post/${post.slug}`} target="_blank" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
                               {post.title}
                             </Link>
+                            {post._count?.attachments > 0 && (
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  marginLeft: '8px',
+                                  fontSize: '0.75rem',
+                                  color: 'var(--secondary)',
+                                  backgroundColor: 'rgba(var(--primary-rgb), 0.06)',
+                                  padding: '2px 7px',
+                                  borderRadius: '10px',
+                                }}
+                                title={`${post._count.attachments} tệp văn bản đính kèm`}
+                              >
+                                <Paperclip size={11} /> {post._count.attachments}
+                              </span>
+                            )}
                           </td>
                           <td style={{ padding: '15px 20px', color: 'var(--text-muted)' }}>
                             {post.category.name}

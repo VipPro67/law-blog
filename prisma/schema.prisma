@@ -26,18 +26,41 @@ model Category {
 }
 
 model Post {
-  id          String   @id @default(uuid())
+  id          String           @id @default(uuid())
   title       String
-  slug        String   @unique
+  slug        String           @unique
   content     String
   summary     String
-  published   Boolean  @default(true)
-  views       Int      @default(0)
+  published   Boolean          @default(true)
+  views       Int              @default(0)
   thumbnail   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  attachments PostAttachment[]
+}
+
+model PostAttachment {
+  id        String   @id @default(uuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([postId])
+}
+
+model MediaAsset {
+  id        String   @id @default(uuid())
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 model Consultation {

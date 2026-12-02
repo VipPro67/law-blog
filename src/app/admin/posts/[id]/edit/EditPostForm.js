@@ -3,13 +3,30 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Save, ArrowLeft, X, Upload } from 'lucide-react';
+import { Save, ArrowLeft, X, Upload, Eye } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import PostAttachmentManager from '@/components/PostAttachmentManager';
 
 const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), {
   ssr: false,
-  loading: () => <div style={{ padding: '20px', border: '1px solid #e2e8f0', borderRadius: '4px', textAlign: 'center', color: '#64748b' }}>Đang tải trình soạn thảo...</div>
+  loading: () => (
+    <div style={{ padding: '20px', border: '1px solid #e2e8f0', borderRadius: '4px', textAlign: 'center', color: '#64748b' }}>
+      Đang tải trình soạn thảo...
+    </div>
+  ),
 });
+
+function toSlugPreview(text) {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^0-9a-z-\s]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
 
 export default function EditPostForm({ post, categories }) {
   const [title, setTitle] = useState(post.title || '');
@@ -21,6 +38,8 @@ export default function EditPostForm({ post, categories }) {
   const [thumbnail, setThumbnail] = useState(null);
   const [thumbnailPreview, setThumbnailPreview] = useState(post.thumbnail || '');
   const [removeThumbnail, setRemoveThumbnail] = useState(false);
+  const [existingAttachments, setExistingAttachments] = useState(post.attachments || []);
+  const [newAttachments, setNewAttachments] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -28,7 +47,6 @@ export default function EditPostForm({ post, categories }) {
   const handleThumbnailChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Validate file
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       const maxSize = 2 * 1024 * 1024; // 2MB
 
@@ -46,7 +64,6 @@ export default function EditPostForm({ post, categories }) {
       setRemoveThumbnail(false);
       setError('');
 
-      // Create preview
       const reader = new FileReader();
       reader.onloadend = () => {
         setThumbnailPreview(reader.result);
@@ -66,7 +83,7 @@ export default function EditPostForm({ post, categories }) {
     setError('');
     setLoading(true);
 
-    if (!title || !summary || !content || !categoryId) {
+    if (!title.trim() || !summary.trim() || !content.trim() || !categoryId) {
       setError('Vui lòng điền đầy đủ các thông tin bắt buộc.');
       setLoading(false);
       return;
@@ -74,18 +91,26 @@ export default function EditPostForm({ post, categories }) {
 
     try {
       const formData = new FormData();
-      formData.append('title', title);
+      formData.append('title', title.trim());
       formData.append('slug', slug.trim());
-      formData.append('summary', summary);
+      formData.append('summary', summary.trim());
       formData.append('content', content);
       formData.append('categoryId', categoryId);
-      formData.append('published', published);
-      
+      formData.append('published', String(published));
+      formData.append(
+        'keepAttachmentIds',
+        JSON.stringify(existingAttachments.map((att) => att.id))
+      );
+
       if (thumbnail) {
         formData.append('thumbnail', thumbnail);
       } else if (removeThumbnail) {
         formData.append('removeThumbnail', 'true');
       }
+
+      newAttachments.forEach((file) => {
+        formData.append('attachments', file);
+      });
 
       const res = await fetch(`/api/admin/posts/${post.id}`, {
         method: 'PUT',
@@ -106,19 +131,25 @@ export default function EditPostForm({ post, categories }) {
     }
   };
 
+  const effectiveSlug = toSlugPreview(slug.trim() || title);
+
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '85vh', padding: '50px 0' }}>
-      <div className="container" style={{ maxWidth: '800px' }}>
-        {/* Back Link */}
-        <div style={{ marginBottom: '20px' }}>
+      <div className="container" style={{ maxWidth: '880px' }}>
+        <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <Link href="/admin" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--secondary)', fontWeight: 600, fontSize: '0.95rem' }}>
             <ArrowLeft size={16} /> Quay lại Trang quản trị
           </Link>
+          <Link href={`/post/${post.slug}`} target="_blank" className="btn-share-link">
+            <Eye size={15} /> Xem bài viết
+          </Link>
         </div>
 
-        <div style={{ backgroundColor: '#ffffff', padding: '40px', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)' }}>
+        <div style={{ backgroundColor: '#ffffff', padding: '36px', borderRadius: '8px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--border-color)' }}>
           <h2 style={{ fontSize: '1.8rem', color: 'var(--primary)', fontFamily: 'var(--font-title)', marginBottom: '10px' }}>Chỉnh Sửa Bài Viết</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '30px' }}>Chỉnh sửa thông tin bài viết thuộc chuyên mục Luật Ngọc An</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '28px' }}>
+            Chỉnh sửa nội dung, tệp văn bản đính kèm và trạng thái xuất bản.
+          </p>
 
           {error && (
             <div style={{ padding: '12px 16px', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#991b1b', border: '1px solid #fecaca', borderRadius: '4px', fontSize: '0.9rem', marginBottom: '25px' }}>
@@ -151,6 +182,11 @@ export default function EditPostForm({ post, categories }) {
                 onChange={(e) => setSlug(e.target.value)}
                 required
               />
+              {effectiveSlug && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                  URL bài viết: <code>/post/{effectiveSlug}</code>
+                </p>
+              )}
             </div>
 
             <div className="form-group">
@@ -174,7 +210,7 @@ export default function EditPostForm({ post, categories }) {
             <div className="form-group">
               <label className="form-label" htmlFor="thumbnail">Ảnh bìa (Thumbnail) - Không bắt buộc</label>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '10px' }}>Hỗ trợ: JPEG, PNG, WebP, GIF. Tối đa 2MB</p>
-              
+
               {thumbnailPreview ? (
                 <div style={{ position: 'relative', marginBottom: '15px', borderRadius: '4px', overflow: 'hidden', border: '2px solid var(--accent)' }}>
                   <img src={thumbnailPreview} alt="Xem trước" style={{ width: '100%', height: 'auto', maxHeight: '300px', objectFit: 'cover' }} />
@@ -195,10 +231,7 @@ export default function EditPostForm({ post, categories }) {
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: 'pointer',
-                      transition: 'background-color 0.2s',
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 1)'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.9)'}
                   >
                     <X size={20} />
                   </button>
@@ -213,22 +246,13 @@ export default function EditPostForm({ post, categories }) {
                     gap: '10px',
                     border: '2px dashed var(--border-color)',
                     borderRadius: '4px',
-                    padding: '30px',
+                    padding: '26px',
                     cursor: 'pointer',
-                    transition: 'all 0.2s',
                     backgroundColor: 'rgba(148, 163, 184, 0.05)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--primary)';
-                    e.currentTarget.style.backgroundColor = 'rgba(29, 78, 137, 0.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--border-color)';
-                    e.currentTarget.style.backgroundColor = 'rgba(148, 163, 184, 0.05)';
                   }}
                 >
                   <Upload size={20} style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Bấm để chọn hoặc kéo ảnh vào</span>
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Bấm để chọn ảnh bìa</span>
                   <input
                     type="file"
                     id="thumbnail"
@@ -241,7 +265,12 @@ export default function EditPostForm({ post, categories }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label" htmlFor="summary">Tóm tắt ngắn (Dùng làm trích dẫn SEO) *</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="form-label" htmlFor="summary">Tóm tắt ngắn (Dùng làm mô tả SEO) *</label>
+                <span style={{ fontSize: '0.78rem', color: summary.length > 180 ? '#b45309' : 'var(--text-muted)' }}>
+                  {summary.length} ký tự (khuyên dùng 120–160)
+                </span>
+              </div>
               <textarea
                 id="summary"
                 rows="3"
@@ -254,9 +283,20 @@ export default function EditPostForm({ post, categories }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label" htmlFor="content">Nội dung chi tiết *</label>
+              <label className="form-label">Nội dung chi tiết *</label>
               <TiptapEditor value={content} onChange={setContent} />
             </div>
+
+            <PostAttachmentManager
+              existingAttachments={existingAttachments}
+              onRemoveExisting={(attId) =>
+                setExistingAttachments((prev) => prev.filter((item) => item.id !== attId))
+              }
+              newFiles={newAttachments}
+              onAddFiles={(files) => setNewAttachments((prev) => [...prev, ...files])}
+              onRemoveNew={(idx) => setNewAttachments((prev) => prev.filter((_, i) => i !== idx))}
+              onError={setError}
+            />
 
             <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '25px 0' }}>
               <input

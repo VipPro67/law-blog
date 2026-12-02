@@ -1465,3 +1465,137 @@ img {
   max-height: 90vh;
   overflow-y: auto;
 }
+
+/* Editor Table & Link Styling */
+.ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 18px 0;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 12px;
+  min-width: 70px;
+  vertical-align: top;
+}
+
+.ProseMirror th {
+  background-color: #f1f5f9;
+  font-weight: 600;
+}
+
+.ProseMirror a {
+  color: var(--secondary);
+  text-decoration: underline;
+}
+
+/* Reader Toolbar, TOC, Attachments, Draft Banner */
+.reader-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.post-toc-box {
+  background-color: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 28px;
+}
+
+.post-toc-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.post-toc-list li a {
+  font-size: 0.92rem;
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.post-toc-list li a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.post-toc-list li.toc-sub {
+  padding-left: 16px;
+}
+
+.post-toc-list li.toc-sub a {
+  font-weight: 400;
+  color: var(--text-dark);
+}
+
+.attachments-box {
+  margin-top: 32px;
+  padding: 20px;
+  background-color: #f8fafc;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.attachment-item-wrap {
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.attachment-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  flex-wrap: wrap;
+}
+
+.pdf-preview-frame {
+  border-top: 1px solid var(--border-color);
+  background-color: #e2e8f0;
+}
+
+.draft-preview-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  padding: 12px 18px;
+  margin-bottom: 24px;
+  font-size: 0.92rem;
+}
+
+@media print {
+  .no-print,
+  .floating-contact {
+    display: none !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+  }
+
+  .post-detail-grid {
+    display: block !important;
+  }
+
+  .article-printable {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+}

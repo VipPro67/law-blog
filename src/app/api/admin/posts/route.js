@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
+import { sanitizeLegalHtml } from '@/lib/legalDocParser';
+import {
+  MAX_ATTACHMENTS_PER_POST,
+  MIME_BY_EXTENSION,
+  sanitizeFilename,
+  validateAttachmentFile,
+} from '@/lib/attachmentUtils';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 function slugifyVietnamese(text) {
@@ -26,6 +33,9 @@ export async function GET() {
     const posts = await db.post.findMany({
       include: {
         category: true,
+        attachments: {
+          select: { id: true, filename: true, mimeType: true, size: true },
+        },
       },
       orderBy: {
         createdAt: 'desc',
@@ -48,18 +58,28 @@ export async function POST(req) {
     const title = (formData.get('title') || '').toString().trim();
     const rawSlug = (formData.get('slug') || '').toString().trim();
     const summary = (formData.get('summary') || '').toString().trim();
-    const content = (formData.get('content') || '').toString();
+    const rawContent = (formData.get('content') || '').toString();
     const categoryId = (formData.get('categoryId') || '').toString().trim();
     const published = formData.get('published');
     const thumbnailFile = formData.get('thumbnail');
+    const attachmentFiles = formData
+      .getAll('attachments')
+      .filter((f) => f && typeof f.arrayBuffer === 'function' && f.size > 0);
 
-    if (!title || !summary || !content || !categoryId) {
+    if (!title || !summary || !rawContent || !categoryId) {
       return NextResponse.json({ error: 'Vui lòng nhập đầy đủ thông tin bắt buộc' }, { status: 400 });
     }
 
+    if (attachmentFiles.length > MAX_ATTACHMENTS_PER_POST) {
+      return NextResponse.json(
+        { error: `Mỗi bài viết chỉ đính kèm tối đa ${MAX_ATTACHMENTS_PER_POST} tệp văn bản.` },
+        { status: 400 }
+      );
+    }
+
+    const content = sanitizeLegalHtml(rawContent);
     const postSlug = slugifyVietnamese(rawSlug || title) || `bai-viet-${Date.now()}`;
 
-    // Check slug uniqueness
     const existing = await db.post.findUnique({
       where: { slug: postSlug },
     });
@@ -70,12 +90,27 @@ export async function POST(req) {
       );
     }
 
-    // Process thumbnail if provided
     let thumbnail = null;
     if (thumbnailFile && thumbnailFile.size > 0) {
       try {
         validateImageFile(thumbnailFile);
         thumbnail = await compressImage(thumbnailFile);
+      } catch (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    }
+
+    const attachmentRecords = [];
+    for (const file of attachmentFiles) {
+      try {
+        const ext = validateAttachmentFile(file);
+        const buffer = Buffer.from(await file.arrayBuffer());
+        attachmentRecords.push({
+          filename: sanitizeFilename(file.name),
+          mimeType: MIME_BY_EXTENSION[ext] || file.type || 'application/octet-stream',
+          size: file.size,
+          data: buffer,
+        });
       } catch (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
@@ -90,10 +125,17 @@ export async function POST(req) {
         categoryId,
         published: published === 'true',
         thumbnail,
+        ...(attachmentRecords.length > 0
+          ? { attachments: { create: attachmentRecords } }
+          : {}),
+      },
+      include: {
+        attachments: {
+          select: { id: true, filename: true, mimeType: true, size: true },
+        },
       },
     });
 
-    // Revalidate paths & tags
     try {
       const category = await db.category.findUnique({
         where: { id: categoryId },

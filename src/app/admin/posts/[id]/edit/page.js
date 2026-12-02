@@ -1,8 +1,7 @@
 import { getAdminSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
+import { redirect, notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import EditPostForm from './EditPostForm';
-import { notFound } from 'next/navigation';
 
 export default async function EditPostPage({ params }) {
   const session = await getAdminSession();
@@ -15,6 +14,17 @@ export default async function EditPostPage({ params }) {
 
   const post = await db.post.findUnique({
     where: { id },
+    include: {
+      attachments: {
+        select: {
+          id: true,
+          filename: true,
+          mimeType: true,
+          size: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
   });
 
   if (!post) {

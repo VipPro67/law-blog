@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 import { compressImage, validateImageFile } from '@/lib/imageOptimizer';
+import { sanitizeLegalHtml } from '@/lib/legalDocParser';
+import {
+  MAX_ATTACHMENTS_PER_POST,
+  MIME_BY_EXTENSION,
+  sanitizeFilename,
+  validateAttachmentFile,
+} from '@/lib/attachmentUtils';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 function slugifyVietnamese(text) {
@@ -30,6 +37,7 @@ export async function PUT(req, { params }) {
       select: {
         slug: true,
         category: { select: { slug: true } },
+        attachments: { select: { id: true } },
       },
     });
 
@@ -41,16 +49,45 @@ export async function PUT(req, { params }) {
     const title = (formData.get('title') || '').toString().trim();
     const rawSlug = (formData.get('slug') || '').toString().trim();
     const summary = (formData.get('summary') || '').toString().trim();
-    const content = (formData.get('content') || '').toString();
+    const rawContent = (formData.get('content') || '').toString();
     const categoryId = (formData.get('categoryId') || '').toString().trim();
     const published = formData.get('published');
     const thumbnailFile = formData.get('thumbnail');
     const removeThumbnail = formData.get('removeThumbnail') === 'true';
 
-    if (!title || !summary || !content || !categoryId) {
+    let keepAttachmentIds = existingPost.attachments.map((a) => a.id);
+    const rawKeepIds = formData.get('keepAttachmentIds');
+    if (typeof rawKeepIds === 'string') {
+      try {
+        const parsed = JSON.parse(rawKeepIds);
+        if (Array.isArray(parsed)) {
+          keepAttachmentIds = parsed.filter((item) => typeof item === 'string');
+        }
+      } catch {
+        return NextResponse.json({ error: 'Danh sách tệp đính kèm giữ lại không hợp lệ' }, { status: 400 });
+      }
+    }
+
+    const newAttachmentFiles = formData
+      .getAll('attachments')
+      .filter((f) => f && typeof f.arrayBuffer === 'function' && f.size > 0);
+
+    if (!title || !summary || !rawContent || !categoryId) {
       return NextResponse.json({ error: 'Vui lòng nhập đầy đủ thông tin bắt buộc' }, { status: 400 });
     }
 
+    const totalAttachmentsAfterUpdate =
+      existingPost.attachments.filter((a) => keepAttachmentIds.includes(a.id)).length +
+      newAttachmentFiles.length;
+
+    if (totalAttachmentsAfterUpdate > MAX_ATTACHMENTS_PER_POST) {
+      return NextResponse.json(
+        { error: `Mỗi bài viết chỉ đính kèm tối đa ${MAX_ATTACHMENTS_PER_POST} tệp văn bản.` },
+        { status: 400 }
+      );
+    }
+
+    const content = sanitizeLegalHtml(rawContent);
     const postSlug = slugifyVietnamese(rawSlug || title);
     if (!postSlug) {
       return NextResponse.json({ error: 'Đường dẫn tĩnh (slug) không hợp lệ' }, { status: 400 });
@@ -92,12 +129,52 @@ export async function PUT(req, { params }) {
       updateData.thumbnail = null;
     }
 
-    const updated = await db.post.update({
-      where: { id },
-      data: updateData,
+    const newAttachmentRecords = [];
+    for (const file of newAttachmentFiles) {
+      try {
+        const ext = validateAttachmentFile(file);
+        const buffer = Buffer.from(await file.arrayBuffer());
+        newAttachmentRecords.push({
+          filename: sanitizeFilename(file.name),
+          mimeType: MIME_BY_EXTENSION[ext] || file.type || 'application/octet-stream',
+          size: file.size,
+          data: buffer,
+        });
+      } catch (error) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      }
+    }
+
+    const removedAttachmentIds = existingPost.attachments
+      .map((a) => a.id)
+      .filter((attId) => !keepAttachmentIds.includes(attId));
+
+    const updated = await db.$transaction(async (tx) => {
+      if (removedAttachmentIds.length > 0) {
+        await tx.postAttachment.deleteMany({
+          where: {
+            postId: id,
+            id: { in: removedAttachmentIds },
+          },
+        });
+      }
+
+      return tx.post.update({
+        where: { id },
+        data: {
+          ...updateData,
+          ...(newAttachmentRecords.length > 0
+            ? { attachments: { create: newAttachmentRecords } }
+            : {}),
+        },
+        include: {
+          attachments: {
+            select: { id: true, filename: true, mimeType: true, size: true },
+          },
+        },
+      });
     });
 
-    // Revalidate old & new paths + cache tags
     try {
       const category = await db.category.findUnique({
         where: { id: categoryId },
