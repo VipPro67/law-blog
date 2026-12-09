@@ -26,15 +26,51 @@ async function main() {
 
   // Categories
   const categoriesData = [
-    { name: 'Luật sư đất đai', slug: 'luat-su-dat-dai', description: 'Tư vấn tranh chấp đất đai, cấp sổ đỏ, thừa kế nhà đất và các thủ tục pháp lý liên quan.' },
-    { name: 'Luật sư hôn nhân gia đình', slug: 'luat-su-hon-nhan-gia-dinh', description: 'Tư vấn kết hôn, ly hôn, phân chia tài sản chung, tranh chấp quyền nuôi con.' },
-    { name: 'Luật sư thừa kế', slug: 'luat-su-thua-ke', description: 'Tư vấn lập di chúc, khai nhận di sản thừa kế, phân chia tài sản thừa kế.' },
-    { name: 'Luật sư dân sự', slug: 'luat-su-dan-su', description: 'Tư vấn các tranh chấp hợp đồng, đòi nợ, bồi thường thiệt hại ngoài hợp đồng.' },
-    { name: 'Luật sư hình sự', slug: 'luat-su-hinh-su', description: 'Tham gia tố tụng, bào chữa cho bị can, bị cáo trong các vụ án hình sự.' },
-    { name: 'Luật sư doanh nghiệp', slug: 'luat-su-doanh-nghiep', description: 'Tư vấn pháp luật thường xuyên cho doanh nghiệp, soạn thảo hợp đồng thương mại.' },
-    { name: 'Luật sư lao động', slug: 'luat-su-lao-dong', description: 'Tư vấn hợp đồng lao động, sa thải, bồi thường, bảo hiểm xã hội và tranh chấp lao động.' },
-    { name: 'Luật sư sở hữu trí tuệ', slug: 'luat-su-so-huu-tri-tue', description: 'Tư vấn đăng ký nhãn hiệu, bản quyền tác giả, sáng chế và xử lý hành vi xâm phạm.' },
+    { name: 'Luật đất đai', slug: 'luat-dat-dai', description: 'Tư vấn tranh chấp đất đai, cấp sổ đỏ, thừa kế nhà đất và các thủ tục pháp lý liên quan.' },
+    { name: 'Luật hôn nhân gia đình', slug: 'luat-hon-nhan-gia-dinh', description: 'Tư vấn kết hôn, ly hôn, phân chia tài sản chung, tranh chấp quyền nuôi con.' },
+    { name: 'Luật thừa kế', slug: 'luat-thua-ke', description: 'Tư vấn lập di chúc, khai nhận di sản thừa kế, phân chia tài sản thừa kế.' },
+    { name: 'Luật dân sự', slug: 'luat-dan', description: 'Tư vấn các tranh chấp hợp đồng, đòi nợ, bồi thường thiệt hại ngoài hợp đồng.' },
+    { name: 'Luật hình sự', slug: 'luat-hinh', description: 'Tham gia tố tụng, bào chữa cho bị can, bị cáo trong các vụ án hình sự.' },
+    { name: 'Luật doanh nghiệp', slug: 'luat-doanh-nghiep', description: 'Tư vấn pháp luật thường xuyên cho doanh nghiệp, soạn thảo hợp đồng thương mại.' },
+    { name: 'Luật lao động', slug: 'luat-lao-dong', description: 'Tư vấn hợp đồng lao động, sa thải, bồi thường, bảo hiểm xã hội và tranh chấp lao động.' },
+    { name: 'Luật sở hữu trí tuệ', slug: 'luat-so-huu-tri-tue', description: 'Tư vấn đăng ký nhãn hiệu, bản quyền tác giả, sáng chế và xử lý hành vi xâm phạm.' },
   ];
+
+  const legacyCategorySlugs = {
+    'luat-dat-dai': 'luat-su-dat-dai',
+    'luat-hon-nhan-gia-dinh': 'luat-su-hon-nhan-gia-dinh',
+    'luat-thua-ke': 'luat-su-thua-ke',
+    'luat-dan': 'luat-su-dan-su',
+    'luat-hinh': 'luat-su-hinh-su',
+    'luat-doanh-nghiep': 'luat-su-doanh-nghiep',
+    'luat-lao-dong': 'luat-su-lao-dong',
+    'luat-so-huu-tri-tue': 'luat-su-so-huu-tri-tue',
+  };
+
+  for (const category of categoriesData) {
+    const legacySlug = legacyCategorySlugs[category.slug];
+    const legacyCategory = legacySlug
+      ? await prisma.category.findUnique({ where: { slug: legacySlug } })
+      : null;
+    if (!legacyCategory) continue;
+
+    const existingCategory = await prisma.category.findUnique({
+      where: { slug: category.slug },
+    });
+
+    if (existingCategory) {
+      await prisma.post.updateMany({
+        where: { categoryId: legacyCategory.id },
+        data: { categoryId: existingCategory.id },
+      });
+      await prisma.category.delete({ where: { id: legacyCategory.id } });
+    } else {
+      await prisma.category.update({
+        where: { id: legacyCategory.id },
+        data: category,
+      });
+    }
+  }
 
   const categories = [];
   for (const cat of categoriesData) {
@@ -68,7 +104,7 @@ async function main() {
 
 <p>Hãy liên hệ với <strong>Luật Ngọc An</strong> để nhận được hỗ trợ tư vấn pháp lý đất đai nhanh chóng nhất. Hotline: <strong>0909 123 456</strong>.</p>`,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-dat-dai').id,
+      categoryId: categories.find(c => c.slug === 'luat-dat-dai').id,
       views: 0,
     },
     {
@@ -90,7 +126,7 @@ async function main() {
 
 <p>Liên hệ đội ngũ luật sư hôn nhân gia đình của <strong>Luật Ngọc An</strong> để bảo vệ quyền lợi tốt nhất cho con bạn. Hotline: <strong>0908 765 432</strong>.</p>`,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-hon-nhan-gia-dinh').id,
+      categoryId: categories.find(c => c.slug === 'luat-hon-nhan-gia-dinh').id,
       views: 0,
     },
     {
@@ -121,7 +157,7 @@ async function main() {
 
 <p>Hãy liên hệ <strong>Luật Ngọc An</strong> để được hỗ trợ soạn thảo di chúc và làm chứng di chúc đúng pháp luật. Hotline: <strong>0909 123 456</strong>.</p>`,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-thua-ke').id,
+      categoryId: categories.find(c => c.slug === 'luat-thua-ke').id,
       views: 0,
     },
     {
@@ -145,7 +181,7 @@ async function main() {
 <p>Luật Ngọc An hỗ trợ thực hiện thủ tục sang tên nhanh chóng và đúng quy định.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-dat-dai').id,
+      categoryId: categories.find(c => c.slug === 'luat-dat-dai').id,
       views: 0,
     },
     {
@@ -165,7 +201,7 @@ async function main() {
 <p>Luật Ngọc An tư vấn bảo vệ quyền lợi khi giải quyết ly hôn và chia tài sản.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-hon-nhan-gia-dinh').id,
+      categoryId: categories.find(c => c.slug === 'luat-hon-nhan-gia-dinh').id,
       views: 0,
     },
     {
@@ -185,7 +221,7 @@ async function main() {
 <p>Luật Ngọc An hỗ trợ giải quyết thủ tục thừa kế nhanh chóng.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-thua-ke').id,
+      categoryId: categories.find(c => c.slug === 'luat-thua-ke').id,
       views: 0,
     },
     {
@@ -209,7 +245,7 @@ async function main() {
 <p>Luật Ngọc An hỗ trợ giải quyết tranh chấp hợp đồng và thu hồi công nợ.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-dan-su').id,
+      categoryId: categories.find(c => c.slug === 'luat-dan').id,
       views: 0,
     },
     {
@@ -229,7 +265,7 @@ async function main() {
 <p>Luật Ngọc An tham gia bào chữa trong mọi giai đoạn tố tụng hình sự.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-hinh-su').id,
+      categoryId: categories.find(c => c.slug === 'luat-hinh').id,
       views: 0,
     },
     {
@@ -249,7 +285,7 @@ async function main() {
 <p>Luật Ngọc An hỗ trợ rà soát và soạn thảo hợp đồng doanh nghiệp.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-doanh-nghiep').id,
+      categoryId: categories.find(c => c.slug === 'luat-doanh-nghiep').id,
       views: 0,
     },
     {
@@ -269,7 +305,7 @@ async function main() {
 <p>Luật Ngọc An hỗ trợ giải quyết tranh chấp lao động hiệu quả.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-lao-dong').id,
+      categoryId: categories.find(c => c.slug === 'luat-lao-dong').id,
       views: 0,
     },
     {
@@ -293,7 +329,7 @@ async function main() {
 <p>Luật Ngọc An hỗ trợ đăng ký nhãn hiệu và bảo vệ quyền sở hữu trí tuệ.</p>
 `,
       published: true,
-      categoryId: categories.find(c => c.slug === 'luat-su-so-huu-tri-tue').id,
+      categoryId: categories.find(c => c.slug === 'luat-so-huu-tri-tue').id,
       views: 0,
     },
   ];

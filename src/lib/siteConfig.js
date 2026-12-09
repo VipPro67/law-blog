@@ -41,8 +41,8 @@ export const defaultSiteConfig = {
   shortAddress: 'TP. Hồ Chí Minh',
   hotlinePrimary: '0981881398',
   hotlinePrimaryHref: 'tel:0981881398',
-  hotlineSecondary: ' ',
-  hotlineSecondaryHref: 'tel: ',
+  hotlineSecondary: '',
+  hotlineSecondaryHref: '',
   email: process.env.NEXT_PUBLIC_SITE_EMAIL || 'lienhe@luatngocan.vn',
   workingHours: 'Thứ Hai - Thứ Bảy: 08:00 - 17:30',
   barAssociation: 'Đoàn Luật sư TP. Hồ Chí Minh',
@@ -160,6 +160,16 @@ export const defaultSiteConfig = {
     'Sự tin tưởng và hài lòng của khách hàng là mục tiêu cao nhất trong mọi hành động pháp lý của chúng tôi.',
   contactSupportNote: 'Hỗ trợ trực tuyến Hotline & Email:',
 
+  sections: {
+    showStats: true,
+    showProcess: true,
+    showWhyChooseUs: true,
+    showFaqs: true,
+    showAboutStory: true,
+    showCoreValues: true,
+    showLawyers: true,
+  },
+
   images: {
     heroBgImage: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=1200',
     heroOverlayOpacity: '0.88',
@@ -193,6 +203,13 @@ function normalizeTelHref(phone, fallback) {
   return digits ? `tel:${digits}` : fallback;
 }
 
+export function formatHotlineNumbers(primary, secondary) {
+  return [primary, secondary]
+    .map((phone) => String(phone || '').trim())
+    .filter(Boolean)
+    .join(' - ');
+}
+
 function hexToRgbTuple(hex, fallback = '11, 25, 44') {
   if (!hex || typeof hex !== 'string') return fallback;
   const clean = hex.replace('#', '').trim();
@@ -224,30 +241,29 @@ export function mergeSiteConfig(raw = {}) {
       ...defaultSiteConfig.theme,
       ...(safe.theme && typeof safe.theme === 'object' ? safe.theme : {}),
     },
-    stats: Array.isArray(safe.stats) && safe.stats.length > 0 ? safe.stats : defaultSiteConfig.stats,
+    stats: Array.isArray(safe.stats) ? safe.stats : defaultSiteConfig.stats,
     lawyers: Array.isArray(safe.lawyers) ? safe.lawyers : defaultSiteConfig.lawyers,
     aboutStoryBullets: Array.isArray(safe.aboutStoryBullets)
       ? safe.aboutStoryBullets
       : defaultSiteConfig.aboutStoryBullets,
-    coreValues: Array.isArray(safe.coreValues) && safe.coreValues.length > 0
-      ? safe.coreValues
-      : defaultSiteConfig.coreValues,
-    processSteps: Array.isArray(safe.processSteps) && safe.processSteps.length > 0
-      ? safe.processSteps
-      : defaultSiteConfig.processSteps,
-    whyChooseUs: Array.isArray(safe.whyChooseUs) && safe.whyChooseUs.length > 0
-      ? safe.whyChooseUs
-      : defaultSiteConfig.whyChooseUs,
+    coreValues: Array.isArray(safe.coreValues) ? safe.coreValues : defaultSiteConfig.coreValues,
+    processSteps: Array.isArray(safe.processSteps) ? safe.processSteps : defaultSiteConfig.processSteps,
+    whyChooseUs: Array.isArray(safe.whyChooseUs) ? safe.whyChooseUs : defaultSiteConfig.whyChooseUs,
     faqs: Array.isArray(safe.faqs) ? safe.faqs : defaultSiteConfig.faqs,
+    sections: {
+      ...defaultSiteConfig.sections,
+      ...(safe.sections && typeof safe.sections === 'object' ? safe.sections : {}),
+    },
   };
 
+  merged.hotlineSecondary = String(merged.hotlineSecondary || '').trim();
   merged.hotlinePrimaryHref = normalizeTelHref(
     merged.hotlinePrimary,
     defaultSiteConfig.hotlinePrimaryHref
   );
   merged.hotlineSecondaryHref = normalizeTelHref(
     merged.hotlineSecondary,
-    defaultSiteConfig.hotlineSecondaryHref
+    ''
   );
 
   return merged;

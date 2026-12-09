@@ -110,8 +110,12 @@ export default async function ContactPage() {
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '5px' }}>Điện Thoại Hỗ Trợ</h3>
                     <p style={{ color: 'var(--text-dark)', fontSize: '0.95rem', lineHeight: 1.4, fontWeight: 600 }}>
                       <a href={siteConfig.hotlinePrimaryHref}>{siteConfig.hotlinePrimary}</a>
-                      {' - '}
-                      <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+                      {siteConfig.hotlineSecondary && (
+                        <>
+                          {' - '}
+                          <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>

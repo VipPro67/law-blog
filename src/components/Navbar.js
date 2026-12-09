@@ -80,9 +80,11 @@ export default function Navbar({ categories, siteConfig: propSiteConfig }) {
               <a href={siteConfig.hotlinePrimaryHref} className="hotline-val">
                 {siteConfig.hotlinePrimary}
               </a>
-              <a href={siteConfig.hotlineSecondaryHref} className="hotline-val">
-                {siteConfig.hotlineSecondary}
-              </a>
+              {siteConfig.hotlineSecondary && (
+                <a href={siteConfig.hotlineSecondaryHref} className="hotline-val">
+                  {siteConfig.hotlineSecondary}
+                </a>
+              )}
             </div>
           </div>
         </div>

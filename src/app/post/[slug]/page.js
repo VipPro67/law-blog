@@ -322,9 +322,11 @@ export default async function PostDetailPage({ params }) {
                 <a href={siteConfig.hotlinePrimaryHref} style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 15px', borderRadius: '4px', fontWeight: 700, color: 'var(--accent)' }}>
                   <Phone size={18} /> {siteConfig.hotlinePrimary}
                 </a>
-                <a href={siteConfig.hotlineSecondaryHref} style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 15px', borderRadius: '4px', fontWeight: 700, color: 'var(--accent)' }}>
-                  <Phone size={18} /> {siteConfig.hotlineSecondary}
-                </a>
+                {siteConfig.hotlineSecondary && (
+                  <a href={siteConfig.hotlineSecondaryHref} style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: 'rgba(255,255,255,0.1)', padding: '12px 15px', borderRadius: '4px', fontWeight: 700, color: 'var(--accent)' }}>
+                    <Phone size={18} /> {siteConfig.hotlineSecondary}
+                  </a>
+                )}
                 <Link href="/contact#tu-van-form" className="btn btn-primary" style={{ width: '100%', padding: '10px 16px', fontSize: '0.92rem' }}>
                   Gửi yêu cầu trực tuyến
                 </Link>

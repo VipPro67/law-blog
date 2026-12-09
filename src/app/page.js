@@ -72,64 +72,30 @@ const getHomeCategoriesWithPosts = unstable_cache(
 );
 
 const iconMap = {
-  'luat-su-dat-dai': <Scale size={24} />,
-  'luat-su-hon-nhan-gia-dinh': <Users size={24} />,
-  'luat-su-thua-ke': <FileText size={24} />,
-  'luat-su-dan-su': <Gavel size={24} />,
-  'luat-su-hinh-su': <ShieldCheck size={24} />,
-  'luat-su-doanh-nghiep': <Briefcase size={24} />,
-  'luat-su-lao-dong': <UserCheck size={24} />,
-  'luat-su-so-huu-tri-tue': <Award size={24} />,
+  'luat-dat-dai': <Scale size={24} />,
+  'luat-hon-nhan-gia-dinh': <Users size={24} />,
+  'luat-thua-ke': <FileText size={24} />,
+  'luat-dan': <Gavel size={24} />,
+  'luat-hinh': <ShieldCheck size={24} />,
+  'luat-doanh-nghiep': <Briefcase size={24} />,
+  'luat-lao-dong': <UserCheck size={24} />,
+  'luat-so-huu-tri-tue': <Award size={24} />,
 };
-
-const processSteps = [
-  {
-    step: '01',
-    title: 'Tiếp nhận & Đánh giá hồ sơ',
-    desc: 'Luật sư lắng nghe trình bày, kiểm tra tài liệu chứng cứ ban đầu và nhận định rủi ro pháp lý sơ bộ.',
-  },
-  {
-    step: '02',
-    title: 'Đề xuất phương án & Báo phí',
-    desc: 'Đưa ra lộ trình giải quyết khả thi nhất (thương lượng, khiếu nại hoặc khởi kiện) kèm mức phí minh bạch.',
-  },
-  {
-    step: '03',
-    title: 'Ký hợp đồng dịch vụ pháp lý',
-    desc: 'Thỏa thuận rõ ràng phạm vi công việc, thời hạn thực hiện và cam kết bảo mật thông tin tuyệt đối.',
-  },
-  {
-    step: '04',
-    title: 'Thực hiện & Bảo vệ quyền lợi',
-    desc: 'Luật sư trực tiếp soạn thảo văn bản, đại diện làm việc với cơ quan nhà nước và tham gia tố tụng tại Tòa án.',
-  },
-];
-
-const faqs = [
-  {
-    q: 'Tư vấn pháp luật ban đầu tại Luật Ngọc An có mất phí không?',
-    a: 'Chúng tôi hỗ trợ tư vấn định hướng sơ bộ qua Hotline hoặc biểu mẫu trực tuyến. Với các hồ sơ cần nghiên cứu tài liệu chuyên sâu hoặc soạn thảo văn bản, văn phòng sẽ báo phí rõ ràng trước khi thực hiện.',
-  },
-  {
-    q: 'Thông tin vụ việc và tài liệu của khách hàng có được bảo mật không?',
-    a: 'Tuyệt đối bảo mật. Mọi luật sư và chuyên viên tại Luật Ngọc An đều tuân thủ nghiêm ngặt nghĩa vụ giữ bí mật thông tin khách hàng theo Luật Luật sư và Quy tắc đạo đức nghề nghiệp.',
-  },
-  {
-    q: 'Văn phòng có nhận giải quyết hồ sơ ngoài TP. Hồ Chí Minh không?',
-    a: 'Có. Bên cạnh trụ sở chính tại Quận 1, TP.HCM, đội ngũ luật sư của chúng tôi thường xuyên tư vấn trực tuyến toàn quốc và trực tiếp tham gia tố tụng tại nhiều tỉnh thành.',
-  },
-  {
-    q: 'Sau khi gửi yêu cầu trên website thì bao lâu luật sư sẽ liên hệ lại?',
-    a: 'Trong giờ làm việc, luật sư phụ trách chuyên môn sẽ liên hệ lại trong vòng 30–60 phút. Đối với các tình huống hình sự hoặc tranh chấp khẩn cấp, quý khách vui lòng gọi trực tiếp Hotline.',
-  },
-];
 
 export default async function HomePage() {
   let categories = [];
   let categoriesWithPosts = [];
   const siteConfig = await getSiteConfig();
-  const homeProcessSteps = siteConfig.processSteps || processSteps;
-  const homeFaqs = siteConfig.faqs || faqs;
+  const homeProcessSteps = (siteConfig.processSteps || []).filter(
+    (item) =>
+      (typeof item?.title === 'string' && item.title.trim()) ||
+      (typeof item?.desc === 'string' && item.desc.trim())
+  );
+  const homeFaqs = (siteConfig.faqs || []).filter(
+    (item) =>
+      (typeof item?.q === 'string' && item.q.trim()) ||
+      (typeof item?.a === 'string' && item.a.trim())
+  );
   const whyChooseUs = siteConfig.whyChooseUs || [];
   const whyIcons = [
     <GraduationCap key="g" size={32} />,
@@ -202,16 +168,21 @@ export default async function HomePage() {
       </section>
 
       {/* Stats Section */}
-      <section className="stats-section">
-        <div className="container stats-grid">
-          {(siteConfig.stats || []).map((stat, idx) => (
-            <div key={idx} className="stat-item">
-              <div className="stat-number">{stat.number}</div>
-              <div className="stat-label">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {siteConfig.sections?.showStats !== false && (siteConfig.stats || []).length > 0 && (
+        <section className="stats-section">
+          <div
+            className="container stats-grid"
+            style={{ gridTemplateColumns: `repeat(${Math.min((siteConfig.stats || []).length, 4)}, minmax(0, 1fr))` }}
+          >
+            {(siteConfig.stats || []).map((stat, idx) => (
+              <div key={idx} className="stat-item">
+                <div className="stat-number">{stat.number}</div>
+                <div className="stat-label">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Practice Areas Grid */}
       <section id="dich-vu" className="section-padding" style={{ backgroundColor: 'var(--bg-light)' }}>
@@ -239,23 +210,25 @@ export default async function HomePage() {
       </section>
 
       {/* Consultation Process Section */}
-      <section className="section-padding" style={{ backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
-        <div className="container text-center">
-          <h2 className="section-title">Quy Trình Làm Việc Chuẩn Mực</h2>
-          <p className="section-subtitle">
-            Mỗi hồ sơ tại {siteConfig.name} đều được tiếp nhận và xử lý theo quy trình 4 bước minh bạch, rõ ràng về tiến độ và chi phí.
-          </p>
-          <div className="process-grid">
-            {homeProcessSteps.map((item) => (
-              <div key={item.step} className="process-card">
-                <span className="process-step">{item.step}</span>
-                <h3>{item.title}</h3>
-                <p>{item.desc}</p>
-              </div>
-            ))}
+      {siteConfig.sections?.showProcess !== false && homeProcessSteps.length > 0 && (
+        <section className="section-padding" style={{ backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
+          <div className="container text-center">
+            <h2 className="section-title">Quy Trình Làm Việc Chuẩn Mực</h2>
+            <p className="section-subtitle">
+              Mỗi hồ sơ tại {siteConfig.name} đều được tiếp nhận và xử lý theo quy trình {homeProcessSteps.length} bước minh bạch, rõ ràng về tiến độ và chi phí.
+            </p>
+            <div className="process-grid">
+              {homeProcessSteps.map((item, idx) => (
+                <div key={`${item.step}-${idx}`} className="process-card">
+                  <span className="process-step">{item.step}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* News & Blog Section */}
       <section className="section-padding" style={{ backgroundColor: '#f8fafc', borderTop: '1px solid var(--border-color)' }}>
@@ -299,55 +272,59 @@ export default async function HomePage() {
       </section>
 
       {/* Why Choose Us */}
-      <section
-        className="why-section section-padding"
-        style={
-          siteConfig.images?.whySectionBgImage
-            ? {
-                backgroundImage: `linear-gradient(rgba(241, 245, 249, 0.9), rgba(241, 245, 249, 0.94)), url("${siteConfig.images.whySectionBgImage}")`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }
-            : undefined
-        }
-      >
-        <div className="container text-center">
-          <h2 className="section-title">Tại Sao Chọn {siteConfig.name}</h2>
-          <p className="section-subtitle">
-            Chúng tôi luôn đặt quyền lợi của khách hàng làm trọng tâm, hành động dựa trên đạo đức nghề nghiệp và tính thực tiễn cao.
-          </p>
+      {siteConfig.sections?.showWhyChooseUs !== false && whyChooseUs.length > 0 && (
+        <section
+          className="why-section section-padding"
+          style={
+            siteConfig.images?.whySectionBgImage
+              ? {
+                  backgroundImage: `linear-gradient(rgba(241, 245, 249, 0.9), rgba(241, 245, 249, 0.94)), url("${siteConfig.images.whySectionBgImage}")`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }
+              : undefined
+          }
+        >
+          <div className="container text-center">
+            <h2 className="section-title">Tại Sao Chọn {siteConfig.name}</h2>
+            <p className="section-subtitle">
+              Chúng tôi luôn đặt quyền lợi của khách hàng làm trọng tâm, hành động dựa trên đạo đức nghề nghiệp và tính thực tiễn cao.
+            </p>
 
-          <div className="why-grid">
-            {whyChooseUs.map((item, idx) => (
-              <div key={idx} className="why-card glass">
-                <div className="why-icon">
-                  {whyIcons[idx % whyIcons.length]}
+            <div className="why-grid" style={{ gridTemplateColumns: `repeat(${Math.min(whyChooseUs.length, 3)}, minmax(0, 1fr))` }}>
+              {whyChooseUs.map((item, idx) => (
+                <div key={idx} className="why-card glass">
+                  <div className="why-icon">
+                    {whyIcons[idx % whyIcons.length]}
+                  </div>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
                 </div>
-                <h3>{item.title}</h3>
-                <p>{item.desc}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* FAQ Section */}
-      <section className="section-padding" style={{ backgroundColor: '#ffffff', borderTop: '1px solid var(--border-color)' }}>
-        <div className="container text-center">
-          <h2 className="section-title">Câu Hỏi Thường Gặp</h2>
-          <p className="section-subtitle">
-            Giải đáp nhanh những thắc mắc phổ biến trước khi quý khách đặt lịch tư vấn cùng luật sư.
-          </p>
-          <div className="faq-grid">
-            {homeFaqs.map((faq, idx) => (
-              <div key={`${faq.q}-${idx}`} className="faq-item">
-                <h3>{faq.q}</h3>
-                <p>{faq.a}</p>
-              </div>
-            ))}
+      {siteConfig.sections?.showFaqs !== false && homeFaqs.length > 0 && (
+        <section className="section-padding" style={{ backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
+          <div className="container text-center">
+            <h2 className="section-title">Câu Hỏi Thường Gặp</h2>
+            <p className="section-subtitle">
+              Giải đáp nhanh những thắc mắc phổ biến trước khi quý khách đặt lịch tư vấn cùng luật sư.
+            </p>
+            <div className="faq-grid">
+              {homeFaqs.map((faq, idx) => (
+                <div key={`${faq.q}-${idx}`} className="faq-item">
+                  <h3>{faq.q}</h3>
+                  <p>{faq.a}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Contact & Consultation Form */}
       <section id="tu-van" className="section-padding contact-section" style={{ borderTop: '1px solid var(--border-color)' }}>
@@ -373,8 +350,12 @@ export default async function HomePage() {
                     <h4>Hotline hỗ trợ</h4>
                     <p>
                       <a href={siteConfig.hotlinePrimaryHref}>{siteConfig.hotlinePrimary}</a>
-                      {' - '}
-                      <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+                      {siteConfig.hotlineSecondary && (
+                        <>
+                          {' - '}
+                          <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+                        </>
+                      )}
                     </p>
                   </div>
                 </li>

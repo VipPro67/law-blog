@@ -45,8 +45,12 @@ export default function Footer({ categories, siteConfig: propSiteConfig }) {
               <Phone size={16} />
               <span>
                 <a href={siteConfig.hotlinePrimaryHref}>{siteConfig.hotlinePrimary}</a>
-                {' - '}
-                <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+                {siteConfig.hotlineSecondary && (
+                  <>
+                    {' - '}
+                    <a href={siteConfig.hotlineSecondaryHref}>{siteConfig.hotlineSecondary}</a>
+                  </>
+                )}
               </span>
             </li>
             <li className="footer-contact-item">

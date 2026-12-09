@@ -40,7 +40,10 @@ import {
   BODY_FONT_OPTIONS,
   CARD_RADIUS_OPTIONS,
   CARD_SHADOW_OPTIONS,
+  formatHotlineNumbers,
 } from '@/lib/siteConfig';
+
+const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
 
 function ImageUploaderField({ label, value, onChange, hint }) {
   const [uploading, setUploading] = useState(false);
@@ -147,6 +150,32 @@ function ImageUploaderField({ label, value, onChange, hint }) {
   );
 }
 
+function SectionToggle({ enabled, onToggle }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '5px',
+        padding: '4px 10px',
+        borderRadius: '999px',
+        border: enabled ? '1px solid #bbf7d0' : '1px solid #fecaca',
+        backgroundColor: enabled ? '#f0fdf4' : '#fef2f2',
+        color: enabled ? '#15803d' : '#dc2626',
+        fontSize: '0.76rem',
+        fontWeight: 600,
+        cursor: 'pointer',
+      }}
+      title={enabled ? 'Bấm để ẩn mục này khỏi trang web' : 'Bấm để hiện lại mục này'}
+    >
+      {enabled ? <Eye size={13} /> : <EyeOff size={13} />}
+      {enabled ? 'Đang hiện' : 'Đang ẩn'}
+    </button>
+  );
+}
+
 function ColorPickerField({ label, value, onChange }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -186,6 +215,16 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
   const [sectionTab, setSectionTab] = useState('info');
   const [previewPage, setPreviewPage] = useState('home');
   const [showPreview, setShowPreview] = useState(true);
+  const previewProcessSteps = (settings.processSteps || []).filter(
+    (item) => hasText(item?.title) || hasText(item?.desc)
+  );
+  const previewStoryBullets = (settings.aboutStoryBullets || []).filter(hasText);
+  const previewCoreValues = (settings.coreValues || []).filter(
+    (item) => hasText(item?.title)
+  );
+  const previewLawyers = (settings.lawyers || []).filter(
+    (item) => hasText(item?.name)
+  );
 
   useEffect(() => {
     if (initialSettings) return;
@@ -215,6 +254,16 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
   const updateField = (key, val) => {
     setSettings((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const toggleSection = (key) => {
+    setSettings((prev) => ({
+      ...prev,
+      sections: {
+        ...(prev.sections || {}),
+        [key]: prev.sections?.[key] === false,
+      },
+    }));
   };
 
   const updateTheme = (key, val) => {
@@ -645,11 +694,23 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>4 Con số Thống kê</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Các Con số Thống kê</h4>
+                    <SectionToggle enabled={settings.sections?.showStats !== false} onToggle={() => toggleSection('showStats')} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => addArrayItem('stats', { number: '100%', label: 'Chỉ số mới' })}
+                    style={{ fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: '1px solid var(--border-color)', borderRadius: '4px', padding: '5px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                  >
+                    <Plus size={14} /> Thêm chỉ số
+                  </button>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   {(settings.stats || []).map((st, idx) => (
-                    <div key={idx} style={{ padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: '#f8fafc' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '85px 1fr', gap: '8px' }}>
+                    <div key={idx} style={{ padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '75px 1fr', gap: '8px', flex: 1 }}>
                         <input
                           className="form-input"
                           value={st.number || ''}
@@ -663,6 +724,14 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                           placeholder="Năm Kinh Nghiệm"
                         />
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => removeArrayItem('stats', idx)}
+                        style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}
+                        title="Xóa chỉ số"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -671,23 +740,45 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Quy Trình Làm Việc (4 bước)</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Quy Trình Làm Việc</h4>
+                    <SectionToggle enabled={settings.sections?.showProcess !== false} onToggle={() => toggleSection('showProcess')} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => addArrayItem('processSteps', { step: `0${(settings.processSteps || []).length + 1}`, title: 'Bước mới', desc: 'Mô tả bước...' })}
+                    style={{ fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: '1px solid var(--border-color)', borderRadius: '4px', padding: '5px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                  >
+                    <Plus size={14} /> Thêm bước
+                  </button>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   {(settings.processSteps || []).map((st, idx) => (
                     <div key={idx} style={{ padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '55px 1fr', gap: '6px' }}>
-                        <input
-                          className="form-input"
-                          value={st.step || ''}
-                          onChange={(e) => updateArrayItem('processSteps', idx, 'step', e.target.value)}
-                          placeholder="01"
-                        />
-                        <input
-                          className="form-input"
-                          value={st.title || ''}
-                          onChange={(e) => updateArrayItem('processSteps', idx, 'title', e.target.value)}
-                          placeholder="Tiêu đề bước"
-                        />
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '55px 1fr', gap: '6px', flex: 1 }}>
+                          <input
+                            className="form-input"
+                            value={st.step || ''}
+                            onChange={(e) => updateArrayItem('processSteps', idx, 'step', e.target.value)}
+                            placeholder="01"
+                          />
+                          <input
+                            className="form-input"
+                            value={st.title || ''}
+                            onChange={(e) => updateArrayItem('processSteps', idx, 'title', e.target.value)}
+                            placeholder="Tiêu đề bước"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeArrayItem('processSteps', idx)}
+                          style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}
+                          title="Xóa bước"
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       </div>
                       <textarea
                         className="form-textarea"
@@ -704,7 +795,19 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Mục &ldquo;Tại Sao Chọn Chúng Tôi&rdquo;</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Mục &ldquo;Tại Sao Chọn Chúng Tôi&rdquo;</h4>
+                    <SectionToggle enabled={settings.sections?.showWhyChooseUs !== false} onToggle={() => toggleSection('showWhyChooseUs')} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => addArrayItem('whyChooseUs', { title: 'Ưu điểm mới', desc: 'Mô tả ưu điểm...' })}
+                    style={{ fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: '1px solid var(--border-color)', borderRadius: '4px', padding: '5px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                  >
+                    <Plus size={14} /> Thêm thẻ
+                  </button>
+                </div>
                 <ImageUploaderField
                   label="Ảnh nền mục Tại sao chọn chúng tôi (tùy chọn)"
                   value={settings.images?.whySectionBgImage}
@@ -714,12 +817,22 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {(settings.whyChooseUs || []).map((w, idx) => (
                     <div key={idx} style={{ padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <input
-                        className="form-input"
-                        value={w.title || ''}
-                        onChange={(e) => updateArrayItem('whyChooseUs', idx, 'title', e.target.value)}
-                        placeholder="Tiêu đề"
-                      />
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          className="form-input"
+                          value={w.title || ''}
+                          onChange={(e) => updateArrayItem('whyChooseUs', idx, 'title', e.target.value)}
+                          placeholder="Tiêu đề"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeArrayItem('whyChooseUs', idx)}
+                          style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}
+                          title="Xóa thẻ"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                       <textarea
                         className="form-textarea"
                         rows={2}
@@ -735,8 +848,11 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <h4 style={{ fontSize: '0.95rem', color: 'var(--primary)', margin: 0 }}>Câu Hỏi Thường Gặp (FAQ)</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h4 style={{ fontSize: '0.95rem', color: 'var(--primary)', margin: 0 }}>Câu Hỏi Thường Gặp (FAQ)</h4>
+                    <SectionToggle enabled={settings.sections?.showFaqs !== false} onToggle={() => toggleSection('showFaqs')} />
+                  </div>
                   <button
                     type="button"
                     onClick={() => addArrayItem('faqs', { q: 'Câu hỏi mới?', a: 'Nội dung giải đáp...' })}
@@ -793,7 +909,10 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Câu Chuyện &amp; Sứ Mệnh</h4>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                  <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Câu Chuyện &amp; Sứ Mệnh</h4>
+                  <SectionToggle enabled={settings.sections?.showAboutStory !== false} onToggle={() => toggleSection('showAboutStory')} />
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <label className="form-label">Tiêu đề mục</label>
@@ -848,16 +967,38 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Giá Trị Cốt Lõi (4 thẻ)</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Giá Trị Cốt Lõi</h4>
+                    <SectionToggle enabled={settings.sections?.showCoreValues !== false} onToggle={() => toggleSection('showCoreValues')} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => addArrayItem('coreValues', { title: 'Giá trị mới', desc: 'Mô tả giá trị cốt lõi...' })}
+                    style={{ fontSize: '0.8rem', color: 'var(--primary)', background: 'none', border: '1px solid var(--border-color)', borderRadius: '4px', padding: '5px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}
+                  >
+                    <Plus size={14} /> Thêm giá trị
+                  </button>
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   {(settings.coreValues || []).map((val, idx) => (
                     <div key={idx} style={{ padding: '10px', border: '1px solid var(--border-color)', borderRadius: '6px', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <input
-                        className="form-input"
-                        value={val.title || ''}
-                        onChange={(e) => updateArrayItem('coreValues', idx, 'title', e.target.value)}
-                        placeholder="Tiêu đề"
-                      />
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          className="form-input"
+                          value={val.title || ''}
+                          onChange={(e) => updateArrayItem('coreValues', idx, 'title', e.target.value)}
+                          placeholder="Tiêu đề"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeArrayItem('coreValues', idx)}
+                          style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}
+                          title="Xóa thẻ"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                       <textarea
                         className="form-textarea"
                         rows={2}
@@ -873,8 +1014,11 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <h4 style={{ fontSize: '0.95rem', color: 'var(--primary)', margin: 0 }}>Đội Ngũ Luật Sư</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h4 style={{ fontSize: '0.95rem', color: 'var(--primary)', margin: 0 }}>Đội Ngũ Luật Sư</h4>
+                    <SectionToggle enabled={settings.sections?.showLawyers !== false} onToggle={() => toggleSection('showLawyers')} />
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
@@ -1113,14 +1257,16 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 </div>
 
                 {/* Stats */}
-                <div style={{ backgroundColor: 'var(--primary)', color: '#fff', padding: '12px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-                  {(settings.stats || []).slice(0, 4).map((st, i) => (
-                    <div key={i}>
-                      <div style={{ color: 'var(--accent)', fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '14px' }}>{st.number}</div>
-                      <div style={{ fontSize: '8.5px', opacity: 0.85 }}>{st.label}</div>
-                    </div>
-                  ))}
-                </div>
+                {settings.sections?.showStats !== false && (settings.stats || []).length > 0 && (
+                  <div style={{ backgroundColor: 'var(--primary)', color: '#fff', padding: '12px', display: 'grid', gridTemplateColumns: `repeat(${Math.min((settings.stats || []).length, 4)}, 1fr)`, gap: '6px', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                    {(settings.stats || []).map((st, i) => (
+                      <div key={i}>
+                        <div style={{ color: 'var(--accent)', fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '14px' }}>{st.number}</div>
+                        <div style={{ fontSize: '8.5px', opacity: 0.85 }}>{st.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Practice Areas Cards */}
                 <div style={{ padding: '18px 14px' }}>
@@ -1157,97 +1303,103 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 </div>
 
                 {/* Process Steps */}
-                <div style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
-                  <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
-                    Quy Trình Làm Việc Chuẩn Mực
+                {settings.sections?.showProcess !== false && previewProcessSteps.length > 0 && (
+                  <div style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
+                      Quy Trình Làm Việc Chuẩn Mực
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      {previewProcessSteps.map((st, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            backgroundColor: 'var(--card-bg)',
+                            border: '1px solid var(--border-color)',
+                            borderRadius: 'var(--card-radius)',
+                            boxShadow: 'var(--card-shadow)',
+                            padding: '10px',
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--accent)', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '9.5px', border: '1.5px solid var(--accent)', marginBottom: '5px' }}>
+                            {st.step}
+                          </span>
+                          <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10.5px', color: 'var(--primary)', marginBottom: '3px' }}>{st.title}</div>
+                          <div style={{ fontSize: '9px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{st.desc}</div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    {(settings.processSteps || []).slice(0, 4).map((st, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          backgroundColor: 'var(--card-bg)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: 'var(--card-radius)',
-                          boxShadow: 'var(--card-shadow)',
-                          padding: '10px',
-                        }}
-                      >
-                        <span style={{ display: 'inline-flex', width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--accent)', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '9.5px', border: '1.5px solid var(--accent)', marginBottom: '5px' }}>
-                          {st.step}
-                        </span>
-                        <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10.5px', color: 'var(--primary)', marginBottom: '3px' }}>{st.title}</div>
-                        <div style={{ fontSize: '9px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{st.desc}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                )}
 
                 {/* Why Choose Us */}
-                <div
-                  style={{
-                    padding: '16px 14px',
-                    backgroundColor: '#f1f5f9',
-                    ...(settings.images?.whySectionBgImage
-                      ? {
-                          backgroundImage: `linear-gradient(rgba(241, 245, 249, 0.9), rgba(241, 245, 249, 0.94)), url("${settings.images.whySectionBgImage}")`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                        }
-                      : {}),
-                    borderTop: '1px solid var(--border-color)',
-                  }}
-                >
-                  <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
-                    Tại Sao Chọn {settings.name}
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                    {(settings.whyChooseUs || []).slice(0, 3).map((w, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          backgroundColor: 'rgba(255,255,255,0.85)',
-                          borderRadius: 'var(--card-radius)',
-                          boxShadow: 'var(--card-shadow)',
-                          padding: '10px 8px',
-                          textAlign: 'center',
-                          border: '1px solid var(--border-color)',
-                        }}
-                      >
-                        <div style={{ width: '32px', height: '32px', borderRadius: '50%', border: '1.5px dashed var(--accent)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px' }}>
-                          {whyIcons[idx % whyIcons.length]}
+                {settings.sections?.showWhyChooseUs !== false && (settings.whyChooseUs || []).length > 0 && (
+                  <div
+                    style={{
+                      padding: '16px 14px',
+                      backgroundColor: '#f1f5f9',
+                      ...(settings.images?.whySectionBgImage
+                        ? {
+                            backgroundImage: `linear-gradient(rgba(241, 245, 249, 0.9), rgba(241, 245, 249, 0.94)), url("${settings.images.whySectionBgImage}")`,
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center',
+                          }
+                        : {}),
+                      borderTop: '1px solid var(--border-color)',
+                    }}
+                  >
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
+                      Tại Sao Chọn {settings.name}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min((settings.whyChooseUs || []).length, 3)}, 1fr)`, gap: '8px' }}>
+                      {(settings.whyChooseUs || []).map((w, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            backgroundColor: 'rgba(255,255,255,0.85)',
+                            borderRadius: 'var(--card-radius)',
+                            boxShadow: 'var(--card-shadow)',
+                            padding: '10px 8px',
+                            textAlign: 'center',
+                            border: '1px solid var(--border-color)',
+                          }}
+                        >
+                          <div style={{ width: '32px', height: '32px', borderRadius: '50%', border: '1.5px dashed var(--accent)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px' }}>
+                            {whyIcons[idx % whyIcons.length]}
+                          </div>
+                          <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10px', color: 'var(--primary)', marginBottom: '3px' }}>{w.title}</div>
+                          <div style={{ fontSize: '8.5px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{w.desc}</div>
                         </div>
-                        <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10px', color: 'var(--primary)', marginBottom: '3px' }}>{w.title}</div>
-                        <div style={{ fontSize: '8.5px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{w.desc}</div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* FAQ */}
-                <div style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
-                  <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
-                    Câu Hỏi Thường Gặp
+                {settings.sections?.showFaqs !== false && (settings.faqs || []).length > 0 && (
+                  <div style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
+                    <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
+                      Câu Hỏi Thường Gặp
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      {(settings.faqs || []).map((faq, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            backgroundColor: 'var(--card-bg)',
+                            border: '1px solid var(--border-color)',
+                            borderLeft: '3px solid var(--accent)',
+                            borderRadius: 'var(--card-radius)',
+                            boxShadow: 'var(--card-shadow)',
+                            padding: '10px',
+                          }}
+                        >
+                          <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10px', color: 'var(--primary)', marginBottom: '4px' }}>{faq.q}</div>
+                          <div style={{ fontSize: '8.8px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{faq.a}</div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    {(settings.faqs || []).slice(0, 2).map((faq, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          backgroundColor: 'var(--card-bg)',
-                          border: '1px solid var(--border-color)',
-                          borderLeft: '3px solid var(--accent)',
-                          borderRadius: 'var(--card-radius)',
-                          boxShadow: 'var(--card-shadow)',
-                          padding: '10px',
-                        }}
-                      >
-                        <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10px', color: 'var(--primary)', marginBottom: '4px' }}>{faq.q}</div>
-                        <div style={{ fontSize: '8.8px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{faq.a}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                )}
               </>
             )}
 
@@ -1273,99 +1425,112 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 </div>
 
                 {/* Story & Mission */}
-                <div style={{ padding: '16px 14px', backgroundColor: '#ffffff', display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '12px', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', marginBottom: '6px' }}>
-                      {settings.aboutStoryTitle || 'Câu Chuyện & Sứ Mệnh'}
+                {settings.sections?.showAboutStory !== false &&
+                  ([settings.aboutStoryParagraph1, settings.aboutStoryParagraph2, settings.slogan].some(hasText) ||
+                    previewStoryBullets.length > 0) && (
+                  <div style={{ padding: '16px 14px', backgroundColor: '#ffffff', display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '12px', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', marginBottom: '6px' }}>
+                        {settings.aboutStoryTitle || 'Câu Chuyện & Sứ Mệnh'}
+                      </div>
+                      {hasText(settings.aboutStoryParagraph1) && (
+                        <div style={{ fontSize: '9.5px', color: 'var(--text-dark)', lineHeight: 1.45, marginBottom: '6px' }}>
+                          {settings.aboutStoryParagraph1}
+                        </div>
+                      )}
+                      {(hasText(settings.aboutStoryParagraph2) || hasText(settings.slogan)) && (
+                        <div style={{ fontSize: '9.5px', color: 'var(--text-dark)', lineHeight: 1.45, marginBottom: '8px' }}>
+                          {settings.aboutStoryParagraph2}
+                          {hasText(settings.slogan) && <> Sứ mệnh: <strong>&ldquo;{settings.slogan}&rdquo;</strong></>}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {previewStoryBullets.map((b, i) => (
+                          <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', fontSize: '9px' }}>
+                            <CheckCircle2 size={11} color="var(--accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                            <span>{b}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '9.5px', color: 'var(--text-dark)', lineHeight: 1.45, marginBottom: '6px' }}>
-                      {settings.aboutStoryParagraph1}
+                    <div
+                      style={{
+                        height: '150px',
+                        borderRadius: 'var(--card-radius)',
+                        boxShadow: 'var(--card-shadow)',
+                        backgroundImage: `url("${settings.images?.aboutIntroImage || ''}")`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Core Values */}
+                {settings.sections?.showCoreValues !== false && previewCoreValues.length > 0 && (
+                  <div style={{ padding: '16px 14px', backgroundColor: '#f1f5f9' }}>
+                    <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', textAlign: 'center', marginBottom: '10px' }}>
+                      Giá Trị Cốt Lõi
                     </div>
-                    <div style={{ fontSize: '9.5px', color: 'var(--text-dark)', lineHeight: 1.45, marginBottom: '8px' }}>
-                      {settings.aboutStoryParagraph2} Sứ mệnh: <strong>&ldquo;{settings.slogan}&rdquo;</strong>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {(settings.aboutStoryBullets || []).map((b, i) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', fontSize: '9px' }}>
-                          <CheckCircle2 size={11} color="var(--accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                          <span>{b}</span>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      {previewCoreValues.map((val, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            backgroundColor: 'var(--card-bg)',
+                            borderRadius: 'var(--card-radius)',
+                            boxShadow: 'var(--card-shadow)',
+                            border: '1px solid var(--border-color)',
+                            padding: '10px',
+                            textAlign: 'center',
+                          }}
+                        >
+                          <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'rgba(var(--primary-rgb), 0.06)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px' }}>
+                            {coreValueIcons[idx % coreValueIcons.length]}
+                          </div>
+                          <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10.5px', color: 'var(--primary)', marginBottom: '3px' }}>{val.title}</div>
+                          <div style={{ fontSize: '8.8px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{val.desc}</div>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div
-                    style={{
-                      height: '150px',
-                      borderRadius: 'var(--card-radius)',
-                      boxShadow: 'var(--card-shadow)',
-                      backgroundImage: `url("${settings.images?.aboutIntroImage || ''}")`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }}
-                  />
-                </div>
-
-                {/* Core Values */}
-                <div style={{ padding: '16px 14px', backgroundColor: '#f1f5f9' }}>
-                  <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', textAlign: 'center', marginBottom: '10px' }}>
-                    Giá Trị Cốt Lõi
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    {(settings.coreValues || []).map((val, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          backgroundColor: 'var(--card-bg)',
-                          borderRadius: 'var(--card-radius)',
-                          boxShadow: 'var(--card-shadow)',
-                          border: '1px solid var(--border-color)',
-                          padding: '10px',
-                          textAlign: 'center',
-                        }}
-                      >
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'rgba(var(--primary-rgb), 0.06)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px' }}>
-                          {coreValueIcons[idx % coreValueIcons.length]}
-                        </div>
-                        <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '10.5px', color: 'var(--primary)', marginBottom: '3px' }}>{val.title}</div>
-                        <div style={{ fontSize: '8.8px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{val.desc}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                )}
 
                 {/* Lawyers */}
-                <div style={{ padding: '16px 14px', backgroundColor: '#ffffff' }}>
-                  <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', textAlign: 'center', marginBottom: '3px' }}>
-                    {settings.aboutTeamTitle || 'Đội Ngũ Luật Sư Sáng Lập'}
-                  </div>
-                  <div style={{ fontSize: '9px', color: 'var(--text-muted)', textAlign: 'center', marginBottom: '10px' }}>
-                    {settings.aboutTeamSubtitle}
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
-                    {(settings.lawyers || []).map((l, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          backgroundColor: 'var(--card-bg)',
-                          borderRadius: 'var(--card-radius)',
-                          boxShadow: 'var(--card-shadow)',
-                          border: '1px solid var(--border-color)',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <div style={{ height: '105px', backgroundImage: `url("${l.image || ''}")`, backgroundSize: 'cover', backgroundPosition: 'top center' }} />
-                        <div style={{ padding: '10px' }}>
-                          <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '11px', color: 'var(--primary)' }}>{l.name}</div>
-                          <div style={{ fontSize: '9px', color: 'var(--accent)', fontWeight: 600, marginBottom: '3px' }}>{l.role}</div>
-                          <div style={{ fontSize: '8.5px', color: 'var(--secondary)', display: 'flex', alignItems: 'center', gap: '3px', marginBottom: '4px' }}>
-                            <BadgeCheck size={10} /> {l.credential}
+                {settings.sections?.showLawyers !== false && previewLawyers.length > 0 && (
+                  <div style={{ padding: '16px 14px', backgroundColor: '#ffffff' }}>
+                    <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', textAlign: 'center', marginBottom: '3px' }}>
+                      {settings.aboutTeamTitle || 'Đội Ngũ Luật Sư Sáng Lập'}
+                    </div>
+                    <div style={{ fontSize: '9px', color: 'var(--text-muted)', textAlign: 'center', marginBottom: '10px' }}>
+                      {settings.aboutTeamSubtitle}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                      {previewLawyers.map((l, i) => (
+                        <div
+                          key={i}
+                          style={{
+                            backgroundColor: 'var(--card-bg)',
+                            borderRadius: 'var(--card-radius)',
+                            boxShadow: 'var(--card-shadow)',
+                            border: '1px solid var(--border-color)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div style={{ height: '105px', backgroundImage: `url("${l.image || ''}")`, backgroundSize: 'cover', backgroundPosition: 'top center' }} />
+                          <div style={{ padding: '10px' }}>
+                            <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '11px', color: 'var(--primary)' }}>{l.name}</div>
+                            <div style={{ fontSize: '9px', color: 'var(--accent)', fontWeight: 600, marginBottom: '3px' }}>{l.role}</div>
+                            <div style={{ fontSize: '8.5px', color: 'var(--secondary)', display: 'flex', alignItems: 'center', gap: '3px', marginBottom: '4px' }}>
+                              <BadgeCheck size={10} /> {l.credential}
+                            </div>
+                            <div style={{ fontSize: '8.8px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{l.desc}</div>
                           </div>
-                          <div style={{ fontSize: '8.8px', color: 'var(--text-muted)', lineHeight: 1.35 }}>{l.desc}</div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             )}
 
@@ -1398,7 +1563,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                     </div>
                     {[
                       { icon: <MapPin size={12} />, title: 'Trụ Sở Chính', val: settings.address },
-                      { icon: <Phone size={12} />, title: 'Điện Thoại', val: `${settings.hotlinePrimary} - ${settings.hotlineSecondary}` },
+                      { icon: <Phone size={12} />, title: 'Điện Thoại', val: formatHotlineNumbers(settings.hotlinePrimary, settings.hotlineSecondary) },
                       { icon: <Mail size={12} />, title: 'Email', val: settings.email },
                       { icon: <Clock size={12} />, title: 'Giờ Làm Việc', val: `${settings.workingHours} · ${settings.contactSupportNote || ''}` },
                     ].map((row, idx) => (
@@ -1463,7 +1628,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                     Thông Tin Liên Hệ
                   </div>
                   <div>{settings.shortAddress || settings.address}</div>
-                  <div>{settings.hotlinePrimary} - {settings.hotlineSecondary}</div>
+                  <div>{formatHotlineNumbers(settings.hotlinePrimary, settings.hotlineSecondary)}</div>
                   <div>{settings.email}</div>
                   <div>{settings.workingHours}</div>
                 </div>
