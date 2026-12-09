@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
-
 :root {
   --primary: #0b192c;
   --primary-rgb: 11, 25, 44;
@@ -14,8 +12,10 @@
   --card-bg: #ffffff;
   --border-color: #e2e8f0;
   
-  --font-title: 'Outfit', 'Inter', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --font-title: var(--font-lora), Georgia, 'Times New Roman', serif;
+  --font-body: var(--font-be-vietnam), system-ui, -apple-system, sans-serif;
+  --card-radius: 6px;
+  --card-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
   
   --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
   --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
@@ -53,6 +53,10 @@ a {
   color: inherit;
   text-decoration: none;
   transition: var(--transition-fast);
+}
+
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 img {
@@ -129,7 +133,7 @@ img {
   gap: 8px;
   padding: 12px 28px;
   border-radius: 4px;
-  font-family: var(--font-title);
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: 1rem;
   cursor: pointer;
@@ -182,7 +186,7 @@ img {
 
 .form-label {
   display: block;
-  font-family: var(--font-title);
+  font-family: var(--font-body);
   font-weight: 500;
   margin-bottom: 6px;
   color: var(--primary);
@@ -326,7 +330,7 @@ img {
   font-size: 1rem;
   font-weight: 700;
   color: var(--primary);
-  font-family: var(--font-title);
+  font-family: var(--font-body);
 }
 
 /* Nav Menu */
@@ -362,7 +366,7 @@ img {
   align-items: center;
   padding: 0 20px;
   height: 100%;
-  font-family: var(--font-title);
+  font-family: var(--font-body);
   font-weight: 500;
   font-size: 0.95rem;
   color: var(--text-light);
@@ -579,7 +583,7 @@ img {
 
 .hero-title {
   font-size: 3.5rem;
-  font-weight: 800;
+  font-weight: 700;
   margin-bottom: 25px;
   color: var(--text-light);
   font-family: var(--font-title);
@@ -644,7 +648,7 @@ img {
   font-size: 2.8rem;
   font-weight: 800;
   color: var(--accent);
-  font-family: var(--font-title);
+  font-family: var(--font-body);
   margin-bottom: 5px;
 }
 
@@ -673,10 +677,10 @@ img {
 }
 
 .area-card {
-  background-color: #ffffff;
-  border-radius: 6px;
+  background-color: var(--card-bg);
+  border-radius: var(--card-radius);
   padding: 35px 25px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--card-shadow);
   border: 1px solid var(--border-color);
   border-bottom: 4px solid var(--primary);
   transition: all var(--transition-normal);
@@ -753,6 +757,8 @@ img {
 .why-card {
   text-align: center;
   padding: 40px 25px;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
 }
 
 .why-icon {
@@ -797,10 +803,10 @@ img {
 }
 
 .news-card {
-  background-color: #ffffff;
-  border-radius: 6px;
+  background-color: var(--card-bg);
+  border-radius: var(--card-radius);
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--card-shadow);
   border: 1px solid var(--border-color);
   transition: all var(--transition-normal);
   display: flex;
@@ -1228,13 +1234,13 @@ img {
 }
 
 .process-card {
-  background-color: #ffffff;
+  background-color: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--card-radius);
   padding: 28px 22px;
   text-align: left;
   position: relative;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--card-shadow);
   transition: transform var(--transition-normal), box-shadow var(--transition-normal);
 }
 
@@ -1285,12 +1291,12 @@ img {
 }
 
 .faq-item {
-  background-color: #ffffff;
+  background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   border-left: 4px solid var(--accent);
-  border-radius: 6px;
+  border-radius: var(--card-radius);
   padding: 24px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--card-shadow);
 }
 
 .faq-item h3 {
@@ -1407,7 +1413,7 @@ img {
   gap: 8px;
   padding: 11px 16px;
   border-radius: 999px;
-  font-family: var(--font-title);
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.88rem;
   box-shadow: var(--shadow-lg);

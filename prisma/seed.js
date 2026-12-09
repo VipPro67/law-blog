@@ -88,7 +88,7 @@ async function main() {
 <h3>3. Nghĩa vụ cấp dưỡng nuôi con</h3>
 <p>Người không trực tiếp nuôi con có nghĩa vụ cấp dưỡng phù hợp với thu nhập thực tế và nhu cầu thiết yếu của con. Mức cấp dưỡng do các bên thỏa thuận, nếu không thỏa thuận được thì Tòa án sẽ quyết định.</p>
 
-<p>Liên hệ đội ngũ luật sư hôn nhân gia đình của <strong>Luật Ngọc An</strong> để bảo vệ quyền lợi tốt nhất cho con bạn. Hotline 24/7: <strong>0908 765 432</strong>.</p>`,
+<p>Liên hệ đội ngũ luật sư hôn nhân gia đình của <strong>Luật Ngọc An</strong> để bảo vệ quyền lợi tốt nhất cho con bạn. Hotline: <strong>0908 765 432</strong>.</p>`,
       published: true,
       categoryId: categories.find(c => c.slug === 'luat-su-hon-nhan-gia-dinh').id,
       views: 0,

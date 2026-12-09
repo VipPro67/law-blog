@@ -7,7 +7,7 @@ import { ChevronRight, Calendar, Tag, Phone, ArrowLeft, Clock, Scale, ShieldAler
 import ViewTracker from '@/components/ViewTracker';
 import PostReaderTools from '@/components/PostReaderTools';
 import PostAttachmentsViewer from '@/components/PostAttachmentsViewer';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
 export const revalidate = 300; // Revalidate every 5 minutes (ISR)
 
@@ -130,7 +130,7 @@ export default async function PostDetailPage({ params }) {
   const readingMinutes = estimateReadingMinutes(post.content);
   const { htmlWithAnchors, headings } = prepareArticleContent(post.content);
 
-  const [categories, otherPosts] = await Promise.all([
+  const [categories, otherPosts, siteConfig] = await Promise.all([
     db.category.findMany({
       select: {
         id: true,
@@ -153,6 +153,7 @@ export default async function PostDetailPage({ params }) {
       },
       orderBy: { createdAt: 'desc' },
     }),
+    getSiteConfig(),
   ]);
 
   const articleJsonLd = {
@@ -312,7 +313,7 @@ export default async function PostDetailPage({ params }) {
             <div style={{ backgroundColor: 'var(--primary)', color: 'var(--text-light)', padding: '28px', borderRadius: '8px', boxShadow: 'var(--shadow-md)', borderTop: '4px solid var(--accent)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent)', marginBottom: '10px' }}>
                 <Scale size={20} />
-                <h3 style={{ color: 'var(--accent)', fontFamily: 'var(--font-title)', fontSize: '1.25rem', margin: 0 }}>Tư Vấn Pháp Luật 24/7</h3>
+                <h3 style={{ color: 'var(--accent)', fontFamily: 'var(--font-title)', fontSize: '1.25rem', margin: 0 }}>Tư Vấn Pháp Luật</h3>
               </div>
               <p style={{ fontSize: '0.9rem', opacity: 0.85, marginBottom: '18px' }}>
                 Đội ngũ {siteConfig.name} sẵn sàng lắng nghe và hỗ trợ giải đáp mọi vướng mắc pháp lý của quý khách.

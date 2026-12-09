@@ -1,35 +1,38 @@
 import { db } from '@/lib/db';
 import ConsultationForm from '@/components/ConsultationForm';
 import { Phone, Mail, MapPin, Clock, ExternalLink } from 'lucide-react';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
-export const metadata = {
-  title: 'Liên hệ & Đặt lịch tư vấn',
-  description: `Liên hệ ${siteConfig.fullName} tại ${siteConfig.shortAddress}. Hotline 24/7: ${siteConfig.hotlinePrimary}. Đặt lịch tư vấn pháp luật nhanh chóng và bảo mật.`,
-};
+export async function generateMetadata() {
+  const siteConfig = await getSiteConfig();
+  return {
+    title: 'Liên hệ & Đặt lịch tư vấn',
+    description: `Liên hệ ${siteConfig.fullName} tại ${siteConfig.shortAddress}. Hotline: ${siteConfig.hotlinePrimary}. Đặt lịch tư vấn pháp luật nhanh chóng và bảo mật.`,
+  };
+}
 
 export default async function ContactPage() {
-  let categories = [];
-  try {
-    categories = await db.category.findMany({
+  const [categories, siteConfig] = await Promise.all([
+    db.category.findMany({
       select: {
         id: true,
         name: true,
         slug: true,
       },
       orderBy: { name: 'asc' },
-    });
-  } catch (error) {
-    console.error('Failed to load categories for contact page:', error);
-  }
+    }).catch((error) => {
+      console.error('Failed to load categories for contact page:', error);
+      return [];
+    }),
+    getSiteConfig(),
+  ]);
 
   return (
-    <div style={{ backgroundColor: '#f8fafc' }}>
+    <div style={{ backgroundColor: 'var(--bg-light)' }}>
       {/* Header Banner */}
       <section
         style={{
-          backgroundImage:
-            'linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.95)), url("https://images.unsplash.com/photo-1423666639041-f56000c27a9a?q=80&w=1200")',
+          backgroundImage: `linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.95)), url("${siteConfig.images?.contactHeaderImage || 'https://images.unsplash.com/photo-1423666639041-f56000c27a9a?q=80&w=1200'}")`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           color: '#ffffff',
@@ -42,7 +45,7 @@ export default async function ContactPage() {
             Liên Hệ Với Chúng Tôi
           </h1>
           <p style={{ fontSize: '1.1rem', maxWidth: '800px', margin: '0 auto', opacity: 0.9, lineHeight: 1.6 }}>
-            {siteConfig.fullName} luôn sẵn sàng hỗ trợ giải đáp trực tuyến và tiếp nhận hồ sơ yêu cầu tư vấn 24/7.
+            {siteConfig.fullName} luôn sẵn sàng hỗ trợ giải đáp trực tuyến và tiếp nhận hồ sơ yêu cầu tư vấn.
           </p>
         </div>
       </section>
@@ -104,7 +107,7 @@ export default async function ContactPage() {
                     <Phone size={22} />
                   </div>
                   <div>
-                    <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '5px' }}>Điện Thoại Hỗ Trợ 24/7</h3>
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '5px' }}>Điện Thoại Hỗ Trợ</h3>
                     <p style={{ color: 'var(--text-dark)', fontSize: '0.95rem', lineHeight: 1.4, fontWeight: 600 }}>
                       <a href={siteConfig.hotlinePrimaryHref}>{siteConfig.hotlinePrimary}</a>
                       {' - '}
@@ -161,7 +164,7 @@ export default async function ContactPage() {
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '5px' }}>Giờ Làm Việc</h3>
                     <p style={{ color: 'var(--text-dark)', fontSize: '0.95rem', lineHeight: 1.4 }}>
                       {siteConfig.workingHours} <br />
-                      Hỗ trợ trực tuyến Hotline &amp; Email: 24/7
+                      {siteConfig.contactSupportNote || 'Hỗ trợ trực tuyến Hotline & Email:'}
                     </p>
                   </div>
                 </div>
@@ -179,7 +182,7 @@ export default async function ContactPage() {
                 }}
               >
                 <p style={{ fontStyle: 'italic', color: 'var(--primary)', fontWeight: 500, margin: 0, fontSize: '0.95rem' }}>
-                  &ldquo;Sự tin tưởng và hài lòng của khách hàng là mục tiêu cao nhất trong mọi hành động pháp lý của {siteConfig.fullName}.&rdquo;
+                  &ldquo;{siteConfig.contactQuote}&rdquo;
                 </p>
               </div>
             </div>
@@ -220,10 +223,10 @@ export default async function ContactPage() {
               Mở trên Google Maps <ExternalLink size={15} />
             </a>
           </div>
-          <div style={{ borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ borderRadius: 'var(--card-radius)', overflow: 'hidden', border: '1px solid var(--border-color)', boxShadow: 'var(--card-shadow)' }}>
             <iframe
               title={`Bản đồ ${siteConfig.fullName}`}
-              src="https://www.openstreetmap.org/export/embed.html?bbox=106.6960%2C10.7700%2C106.7050%2C10.7775&layer=mapnik&marker=10.7736%2C106.7005"
+              src={siteConfig.mapEmbedUrl || 'https://www.openstreetmap.org/export/embed.html?bbox=106.6960%2C10.7700%2C106.7050%2C10.7775&layer=mapnik&marker=10.7736%2C106.7005'}
               style={{ width: '100%', height: '340px', border: 0, display: 'block' }}
               loading="lazy"
             />

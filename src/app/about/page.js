@@ -1,37 +1,33 @@
 import Link from 'next/link';
 import { Shield, Award, Users, Scale, CheckCircle2, BadgeCheck } from 'lucide-react';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
-export const metadata = {
-  title: 'Giới thiệu',
-  description: `Tìm hiểu về ${siteConfig.fullName}, sứ mệnh, giá trị cốt lõi và đội ngũ luật sư chuyên môn cao tại TP. Hồ Chí Minh.`,
-};
+export async function generateMetadata() {
+  const siteConfig = await getSiteConfig();
+  return {
+    title: 'Giới thiệu',
+    description: `Tìm hiểu về ${siteConfig.fullName}, sứ mệnh, giá trị cốt lõi và đội ngũ luật sư chuyên môn cao tại TP. Hồ Chí Minh.`,
+  };
+}
 
-const lawyers = [
-  {
-    name: 'Luật sư Trần Ngọc An',
-    role: 'Luật sư Điều hành / Trưởng Văn phòng',
-    credential: `Thẻ Luật sư - ${siteConfig.barAssociation}`,
-    image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400',
-    desc: 'Hơn 15 năm kinh nghiệm tranh tụng Hình sự, giải quyết tranh chấp Đất đai, Thừa kế phức tạp tại Tòa án nhân dân các cấp.',
-  },
-  {
-    name: 'Luật sư Nguyễn Minh Châu',
-    role: 'Luật sư Thành viên / Thạc sĩ Luật học',
-    credential: `Thẻ Luật sư - ${siteConfig.barAssociation}`,
-    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=400',
-    desc: 'Chuyên gia tư vấn Pháp luật Doanh nghiệp, Hợp đồng thương mại, Sở hữu trí tuệ, Lao động và Hôn nhân gia đình.',
-  },
-];
+export default async function AboutPage() {
+  const siteConfig = await getSiteConfig();
+  const lawyers = siteConfig.lawyers || [];
+  const storyBullets = siteConfig.aboutStoryBullets || [];
+  const coreValues = siteConfig.coreValues || [];
+  const coreValueIcons = [
+    <Shield key="s" size={32} />,
+    <Award key="a" size={32} />,
+    <Scale key="sc" size={32} />,
+    <Users key="u" size={32} />,
+  ];
 
-export default function AboutPage() {
   return (
-    <div style={{ backgroundColor: '#f8fafc' }}>
+    <div style={{ backgroundColor: 'var(--bg-light)' }}>
       {/* Page Header */}
       <section
         style={{
-          backgroundImage:
-            'linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.95)), url("https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=1200")',
+          backgroundImage: `linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.95)), url("${siteConfig.images?.aboutHeaderImage || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?q=80&w=1200'}")`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           color: '#ffffff',
@@ -55,20 +51,16 @@ export default function AboutPage() {
           <div className="about-intro-grid">
             <div>
               <h2 style={{ color: 'var(--primary)', fontFamily: 'var(--font-title)', fontSize: '2rem', marginBottom: '20px' }}>
-                Câu Chuyện &amp; Sứ Mệnh
+                {siteConfig.aboutStoryTitle || 'Câu Chuyện & Sứ Mệnh'}
               </h2>
               <p style={{ color: 'var(--text-dark)', lineHeight: 1.7, marginBottom: '15px' }}>
-                Được thành lập bởi đội ngũ luật sư giàu kinh nghiệm thực chiến và tâm huyết với nghề thuộc {siteConfig.barAssociation}, {siteConfig.fullName} từng bước khẳng định vị thế là đơn vị cung cấp dịch vụ pháp lý tin cậy cho hàng ngàn khách hàng.
+                {siteConfig.aboutStoryParagraph1}
               </p>
               <p style={{ color: 'var(--text-dark)', lineHeight: 1.7, marginBottom: '20px' }}>
-                Chúng tôi không chỉ tư vấn pháp luật thuần túy, mà luôn nỗ lực tìm kiếm giải pháp thực tiễn tối ưu, bảo vệ tối đa quyền và lợi ích hợp pháp của khách hàng trong mọi hoàn cảnh. Sứ mệnh của chúng tôi là: <strong>&ldquo;{siteConfig.slogan}&rdquo;</strong>.
+                {siteConfig.aboutStoryParagraph2} Sứ mệnh của chúng tôi là: <strong>&ldquo;{siteConfig.slogan}&rdquo;</strong>.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {[
-                  'Bảo vệ quyền lợi hợp pháp của khách hàng dựa trên nền tảng pháp luật hiện hành.',
-                  'Đề xuất phương án thực chiến, tối ưu thời gian và chi phí cho từng hồ sơ.',
-                  'Tuân thủ nghiêm ngặt Quy tắc đạo đức và ứng xử nghề nghiệp Luật sư Việt Nam.',
-                ].map((item, idx) => (
+                {storyBullets.map((item, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                     <CheckCircle2 size={20} color="var(--accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
                     <span style={{ color: 'var(--text-dark)', fontSize: '0.95rem' }}>{item}</span>
@@ -78,12 +70,12 @@ export default function AboutPage() {
             </div>
             <div
               style={{
-                backgroundImage: 'url("https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=600")',
+                backgroundImage: `url("${siteConfig.images?.aboutIntroImage || 'https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=600'}")`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                borderRadius: '8px',
+                borderRadius: 'var(--card-radius)',
                 height: '380px',
-                boxShadow: 'var(--shadow-lg)',
+                boxShadow: 'var(--card-shadow)',
               }}
             />
           </div>
@@ -101,35 +93,14 @@ export default function AboutPage() {
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '30px' }}>
-            {[
-              {
-                icon: <Shield size={32} />,
-                title: 'Bảo Mật Tuyệt Đối',
-                desc: 'Mọi thông tin khách hàng và chi tiết hồ sơ vụ việc luôn được bảo mật ở cấp độ cao nhất.',
-              },
-              {
-                icon: <Award size={32} />,
-                title: 'Tận Tâm & Uy Tín',
-                desc: 'Làm việc trách nhiệm, minh bạch về phạm vi công việc và đặt quyền lợi hợp pháp của khách hàng lên hàng đầu.',
-              },
-              {
-                icon: <Scale size={32} />,
-                title: 'Kinh Nghiệm Thực Chiến',
-                desc: 'Đội ngũ luật sư có bề dày tranh tụng thực tiễn tại các cấp Tòa án và làm việc với cơ quan nhà nước.',
-              },
-              {
-                icon: <Users size={32} />,
-                title: 'Giải Pháp Đồng Bộ',
-                desc: 'Giải quyết vụ việc toàn diện, kết hợp hài hòa giữa thương lượng, thủ tục hành chính và tố tụng.',
-              },
-            ].map((val, idx) => (
+            {coreValues.map((val, idx) => (
               <div
                 key={idx}
                 style={{
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--card-bg)',
                   padding: '30px',
-                  borderRadius: '8px',
-                  boxShadow: 'var(--shadow-sm)',
+                  borderRadius: 'var(--card-radius)',
+                  boxShadow: 'var(--card-shadow)',
                   border: '1px solid var(--border-color)',
                   textAlign: 'center',
                 }}
@@ -147,7 +118,7 @@ export default function AboutPage() {
                     margin: '0 auto 20px auto',
                   }}
                 >
-                  {val.icon}
+                  {coreValueIcons[idx % coreValueIcons.length]}
                 </div>
                 <h3 style={{ color: 'var(--primary)', fontSize: '1.25rem', marginBottom: '10px', fontWeight: 700 }}>
                   {val.title}
@@ -165,21 +136,21 @@ export default function AboutPage() {
       <section className="section-padding" style={{ backgroundColor: '#ffffff' }}>
         <div className="container text-center">
           <h2 style={{ color: 'var(--primary)', fontFamily: 'var(--font-title)', fontSize: '2rem', marginBottom: '15px' }}>
-            Đội Ngũ Luật Sư Sáng Lập
+            {siteConfig.aboutTeamTitle || 'Đội Ngũ Luật Sư Sáng Lập'}
           </h2>
           <p style={{ color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto 45px auto' }}>
-            Những luật sư có chuyên môn sâu rộng và bề dày kinh nghiệm trực tiếp tư vấn và tham gia bảo vệ quyền lợi cho khách hàng.
+            {siteConfig.aboutTeamSubtitle}
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '40px', justifyContent: 'center' }}>
-            {lawyers.map((lawyer) => (
+            {lawyers.map((lawyer, idx) => (
               <div
-                key={lawyer.name}
+                key={`${lawyer.name}-${idx}`}
                 style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '8px',
+                  backgroundColor: 'var(--card-bg)',
+                  borderRadius: 'var(--card-radius)',
                   overflow: 'hidden',
-                  boxShadow: 'var(--shadow-md)',
+                  boxShadow: 'var(--card-shadow)',
                   border: '1px solid var(--border-color)',
                   maxWidth: '360px',
                   width: '100%',

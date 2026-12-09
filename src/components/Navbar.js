@@ -4,9 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Menu, X, ChevronDown, Phone, Mail, MapPin, Search } from 'lucide-react';
-import { siteConfig } from '@/lib/siteConfig';
+import { defaultSiteConfig } from '@/lib/siteConfig';
 
-export default function Navbar({ categories }) {
+export default function Navbar({ categories, siteConfig: propSiteConfig }) {
+  const siteConfig = propSiteConfig || defaultSiteConfig;
   const [isOpen, setIsOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,9 +59,15 @@ export default function Navbar({ categories }) {
       <header className="header-main">
         <div className="container">
           <Link href="/" className="brand">
-            <div className="brand-logo">{siteConfig.shortLogo}</div>
+            <div className="brand-logo" style={siteConfig.logoImage ? { padding: 0, overflow: 'hidden', background: 'transparent' } : undefined}>
+              {siteConfig.logoImage ? (
+                <img src={siteConfig.logoImage} alt={siteConfig.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                siteConfig.shortLogo
+              )}
+            </div>
             <div className="brand-text">
-              <h1>LUẬT NGỌC AN</h1>
+              <h1>{siteConfig.name.toUpperCase()}</h1>
               <p>{siteConfig.tagline}</p>
             </div>
           </Link>
@@ -69,7 +76,7 @@ export default function Navbar({ categories }) {
               <Phone size={20} />
             </div>
             <div className="hotline-numbers">
-              <span className="hotline-label">Hotline tư vấn 24/7</span>
+              <span className="hotline-label">Hotline tư vấn</span>
               <a href={siteConfig.hotlinePrimaryHref} className="hotline-val">
                 {siteConfig.hotlinePrimary}
               </a>

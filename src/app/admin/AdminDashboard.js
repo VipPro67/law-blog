@@ -21,9 +21,11 @@ import {
   Phone,
   Mail,
   Paperclip,
+  SlidersHorizontal,
 } from 'lucide-react';
+import SiteSettingsPanel from '@/components/SiteSettingsPanel';
 
-export default function AdminDashboard({ initialPosts, initialConsultations, categories, adminUser }) {
+export default function AdminDashboard({ initialPosts, initialConsultations, categories, initialSettings, adminUser }) {
   const [posts, setPosts] = useState(initialPosts);
   const [consultations, setConsultations] = useState(initialConsultations || []);
   const [activeTab, setActiveTab] = useState('posts');
@@ -305,6 +307,26 @@ export default function AdminDashboard({ initialPosts, initialConsultations, cat
           >
             Yêu cầu tư vấn ({consultations.length}
             {pendingConsultCount > 0 ? ` · ${pendingConsultCount} mới` : ''})
+          </button>
+          <button
+            onClick={() => setActiveTab('settings')}
+            style={{
+              padding: '10px 20px',
+              borderRadius: '6px',
+              border: activeTab === 'settings' ? '1px solid var(--primary)' : '1px solid var(--border-color)',
+              backgroundColor: activeTab === 'settings' ? 'var(--primary)' : '#ffffff',
+              color: activeTab === 'settings' ? '#ffffff' : 'var(--primary)',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'all 0.2s ease',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+            }}
+          >
+            <SlidersHorizontal size={16} />
+            Cấu hình &amp; Giao diện
           </button>
         </div>
 
@@ -665,6 +687,16 @@ export default function AdminDashboard({ initialPosts, initialConsultations, cat
               </div>
             )}
           </div>
+        )}
+
+        {activeTab === 'settings' && (
+          <SiteSettingsPanel
+            initialSettings={initialSettings}
+            onNotice={(err, ok) => {
+              setError(err || '');
+              setSuccess(ok || '');
+            }}
+          />
         )}
       </div>
 

@@ -19,7 +19,7 @@ import ConsultationForm from '@/components/ConsultationForm';
 import PostsListClient from '@/components/PostsListClient';
 import { Suspense } from 'react';
 import { unstable_cache } from 'next/cache';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
 const getHomeCategories = unstable_cache(
   async () => {
@@ -120,13 +120,22 @@ const faqs = [
   },
   {
     q: 'Sau khi gửi yêu cầu trên website thì bao lâu luật sư sẽ liên hệ lại?',
-    a: 'Trong giờ làm việc, luật sư phụ trách chuyên môn sẽ liên hệ lại trong vòng 30–60 phút. Đối với các tình huống hình sự hoặc tranh chấp khẩn cấp, quý khách vui lòng gọi trực tiếp Hotline 24/7.',
+    a: 'Trong giờ làm việc, luật sư phụ trách chuyên môn sẽ liên hệ lại trong vòng 30–60 phút. Đối với các tình huống hình sự hoặc tranh chấp khẩn cấp, quý khách vui lòng gọi trực tiếp Hotline.',
   },
 ];
 
 export default async function HomePage() {
   let categories = [];
   let categoriesWithPosts = [];
+  const siteConfig = await getSiteConfig();
+  const homeProcessSteps = siteConfig.processSteps || processSteps;
+  const homeFaqs = siteConfig.faqs || faqs;
+  const whyChooseUs = siteConfig.whyChooseUs || [];
+  const whyIcons = [
+    <GraduationCap key="g" size={32} />,
+    <ShieldCheck key="s" size={32} />,
+    <HeartHandshake key="h" size={32} />,
+  ];
 
   try {
     const [fetchedCategories, fetchedCategoriesWithPosts] = await Promise.all([
@@ -166,13 +175,24 @@ export default async function HomePage() {
       />
 
       {/* Hero Section */}
-      <section className="hero-section">
+      <section
+        className="hero-section"
+        style={
+          siteConfig.images?.heroBgImage
+            ? {
+                backgroundImage: `linear-gradient(rgba(11, 25, 44, ${siteConfig.images?.heroOverlayOpacity || '0.88'}), rgba(7, 16, 28, 0.95)), url("${siteConfig.images.heroBgImage}")`,
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center center',
+                backgroundSize: 'cover',
+              }
+            : undefined
+        }
+      >
         <div className="container hero-content animate-fade-in-up">
           <span className="hero-subtitle">{siteConfig.fullName}</span>
           <h2 className="hero-title">{siteConfig.slogan}</h2>
           <p className="hero-description">
-            Chúng tôi cung cấp giải pháp pháp lý toàn diện, thực chiến và bảo mật tuyệt đối cho cá nhân và doanh nghiệp.
-            Hãy để đội ngũ luật sư giàu kinh nghiệm gánh vác mọi khó khăn pháp lý cùng bạn.
+            {siteConfig.heroDescription}
           </p>
           <div className="hero-buttons">
             <a href="#tu-van" className="btn btn-primary">Đăng Ký Tư Vấn</a>
@@ -184,31 +204,21 @@ export default async function HomePage() {
       {/* Stats Section */}
       <section className="stats-section">
         <div className="container stats-grid">
-          <div className="stat-item">
-            <div className="stat-number">10+</div>
-            <div className="stat-label">Năm Kinh Nghiệm</div>
-          </div>
-          <div className="stat-item">
-            <div className="stat-number">500+</div>
-            <div className="stat-label">Vụ Việc Thành Công</div>
-          </div>
-          <div className="stat-item">
-            <div className="stat-number">20+</div>
-            <div className="stat-label">Luật Sư &amp; Cộng Sự</div>
-          </div>
-          <div className="stat-item">
-            <div className="stat-number">98%</div>
-            <div className="stat-label">Khách Hàng Hài Lòng</div>
-          </div>
+          {(siteConfig.stats || []).map((stat, idx) => (
+            <div key={idx} className="stat-item">
+              <div className="stat-number">{stat.number}</div>
+              <div className="stat-label">{stat.label}</div>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Practice Areas Grid */}
-      <section id="dich-vu" className="section-padding" style={{ backgroundColor: '#f8fafc' }}>
+      <section id="dich-vu" className="section-padding" style={{ backgroundColor: 'var(--bg-light)' }}>
         <div className="container text-center">
           <h2 className="section-title">Lĩnh Vực Hoạt Động</h2>
           <p className="section-subtitle">
-            Luật Ngọc An sở hữu năng lực thực chiến vượt trội trong nhiều lĩnh vực pháp luật, hỗ trợ khách hàng giải quyết hiệu quả mọi vướng mắc.
+            {siteConfig.name} sở hữu năng lực thực chiến vượt trội trong nhiều lĩnh vực pháp luật, hỗ trợ khách hàng giải quyết hiệu quả mọi vướng mắc.
           </p>
 
           <div className="practice-areas-grid">
@@ -229,14 +239,14 @@ export default async function HomePage() {
       </section>
 
       {/* Consultation Process Section */}
-      <section className="section-padding" style={{ backgroundColor: '#ffffff', borderTop: '1px solid var(--border-color)' }}>
+      <section className="section-padding" style={{ backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
         <div className="container text-center">
           <h2 className="section-title">Quy Trình Làm Việc Chuẩn Mực</h2>
           <p className="section-subtitle">
-            Mỗi hồ sơ tại Luật Ngọc An đều được tiếp nhận và xử lý theo quy trình 4 bước minh bạch, rõ ràng về tiến độ và chi phí.
+            Mỗi hồ sơ tại {siteConfig.name} đều được tiếp nhận và xử lý theo quy trình 4 bước minh bạch, rõ ràng về tiến độ và chi phí.
           </p>
           <div className="process-grid">
-            {processSteps.map((item) => (
+            {homeProcessSteps.map((item) => (
               <div key={item.step} className="process-card">
                 <span className="process-step">{item.step}</span>
                 <h3>{item.title}</h3>
@@ -289,37 +299,34 @@ export default async function HomePage() {
       </section>
 
       {/* Why Choose Us */}
-      <section className="why-section section-padding">
+      <section
+        className="why-section section-padding"
+        style={
+          siteConfig.images?.whySectionBgImage
+            ? {
+                backgroundImage: `linear-gradient(rgba(241, 245, 249, 0.9), rgba(241, 245, 249, 0.94)), url("${siteConfig.images.whySectionBgImage}")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : undefined
+        }
+      >
         <div className="container text-center">
-          <h2 className="section-title">Tại Sao Chọn Luật Ngọc An</h2>
+          <h2 className="section-title">Tại Sao Chọn {siteConfig.name}</h2>
           <p className="section-subtitle">
             Chúng tôi luôn đặt quyền lợi của khách hàng làm trọng tâm, hành động dựa trên đạo đức nghề nghiệp và tính thực tiễn cao.
           </p>
 
           <div className="why-grid">
-            <div className="why-card glass">
-              <div className="why-icon">
-                <GraduationCap size={32} />
+            {whyChooseUs.map((item, idx) => (
+              <div key={idx} className="why-card glass">
+                <div className="why-icon">
+                  {whyIcons[idx % whyIcons.length]}
+                </div>
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
               </div>
-              <h3>Kinh Nghiệm Thực Chiến</h3>
-              <p>Luật sư của chúng tôi không chỉ nắm vững lý thuyết mà còn có nhiều năm tranh tụng thực tiễn tại các cấp Tòa án.</p>
-            </div>
-
-            <div className="why-card glass">
-              <div className="why-icon">
-                <ShieldCheck size={32} />
-              </div>
-              <h3>Bảo Mật Tuyệt Đối</h3>
-              <p>Mọi thông tin liên quan đến khách hàng, hồ sơ vụ việc đều được cam kết bảo mật tuyệt đối theo Quy tắc đạo đức Luật sư.</p>
-            </div>
-
-            <div className="why-card glass">
-              <div className="why-icon">
-                <HeartHandshake size={32} />
-              </div>
-              <h3>Tận Tâm &amp; Uy Tín</h3>
-              <p>Luật Ngọc An đồng hành sát sao cùng khách hàng từ khâu tiếp nhận thông tin, tư vấn phương án đến khi đạt kết quả mong muốn.</p>
-            </div>
+            ))}
           </div>
         </div>
       </section>
@@ -332,8 +339,8 @@ export default async function HomePage() {
             Giải đáp nhanh những thắc mắc phổ biến trước khi quý khách đặt lịch tư vấn cùng luật sư.
           </p>
           <div className="faq-grid">
-            {faqs.map((faq) => (
-              <div key={faq.q} className="faq-item">
+            {homeFaqs.map((faq, idx) => (
+              <div key={`${faq.q}-${idx}`} className="faq-item">
                 <h3>{faq.q}</h3>
                 <p>{faq.a}</p>
               </div>
@@ -363,7 +370,7 @@ export default async function HomePage() {
                 <li className="contact-detail-item">
                   <div className="contact-detail-icon"><Phone size={20} /></div>
                   <div className="contact-detail-text">
-                    <h4>Hotline hỗ trợ 24/7</h4>
+                    <h4>Hotline hỗ trợ</h4>
                     <p>
                       <a href={siteConfig.hotlinePrimaryHref}>{siteConfig.hotlinePrimary}</a>
                       {' - '}

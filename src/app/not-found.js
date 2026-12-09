@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { Scale, ArrowLeft, Phone } from 'lucide-react';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
 export const metadata = {
   title: 'Không tìm thấy trang',
 };
 
-export default function NotFound() {
+export default async function NotFound() {
+  const siteConfig = await getSiteConfig();
   return (
-    <section className="section-padding" style={{ backgroundColor: '#f8fafc', minHeight: '65vh', display: 'flex', alignItems: 'center' }}>
+    <section className="section-padding" style={{ backgroundColor: 'var(--bg-light)', minHeight: '65vh', display: 'flex', alignItems: 'center' }}>
       <div className="container text-center" style={{ maxWidth: '640px' }}>
         <div
           style={{

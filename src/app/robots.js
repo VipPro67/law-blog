@@ -1,6 +1,7 @@
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
-export default function robots() {
+export default async function robots() {
+  const siteConfig = await getSiteConfig();
   const baseUrl = siteConfig.url.replace(/\/$/, '');
   return {
     rules: {

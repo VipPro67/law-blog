@@ -1,6 +1,7 @@
 import { getAdminSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 import AdminDashboard from './AdminDashboard';
 
 export default async function AdminPage() {
@@ -9,7 +10,7 @@ export default async function AdminPage() {
     redirect('/login');
   }
 
-  const [posts, consultations, categories] = await Promise.all([
+  const [posts, consultations, categories, siteSettings] = await Promise.all([
     db.post.findMany({
       include: {
         category: true,
@@ -29,6 +30,7 @@ export default async function AdminPage() {
       },
       orderBy: { name: 'asc' },
     }),
+    getSiteConfig(),
   ]);
 
   return (
@@ -36,6 +38,7 @@ export default async function AdminPage() {
       initialPosts={posts}
       initialConsultations={consultations}
       categories={categories}
+      initialSettings={siteSettings}
       adminUser={session.username}
     />
   );

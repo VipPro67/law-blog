@@ -1,17 +1,16 @@
 import Link from 'next/link';
 import { Mail, Phone, MapPin, Shield, Clock } from 'lucide-react';
-import { siteConfig } from '@/lib/siteConfig';
+import { defaultSiteConfig } from '@/lib/siteConfig';
 
-export default function Footer({ categories }) {
+export default function Footer({ categories, siteConfig: propSiteConfig }) {
+  const siteConfig = propSiteConfig || defaultSiteConfig;
   return (
     <footer className="footer-section no-print">
       <div className="container footer-grid">
         <div className="footer-col footer-about">
-          <h3>LUẬT NGỌC AN</h3>
+          <h3>{siteConfig.name.toUpperCase()}</h3>
           <p>
-            {siteConfig.fullName} tự hào là điểm tựa pháp lý đáng tin cậy của quý khách hàng.
-            Với đội ngũ luật sư tận tâm, chuyên môn vững vàng, giàu kinh nghiệm thực chiến,
-            chúng tôi cam kết đem lại phương án tối ưu và bảo vệ tối đa quyền lợi hợp pháp cho khách hàng.
+            {siteConfig.fullName} {siteConfig.footerAbout}
           </p>
           <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', opacity: 0.78 }}>
             <Shield size={14} />

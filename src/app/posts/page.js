@@ -3,17 +3,20 @@ import { db } from '@/lib/db';
 import PostsListClient from '@/components/PostsListClient';
 import { Suspense } from 'react';
 import { unstable_cache } from 'next/cache';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
 export const revalidate = 300; // Revalidate every 5 minutes (ISR)
 
-export const metadata = {
-  title: 'Kiến thức & Tin tức pháp luật',
-  description: `Tổng hợp bài viết tư vấn, hướng dẫn thủ tục hành chính và chia sẻ kinh nghiệm thực chiến từ đội ngũ luật sư ${siteConfig.name}.`,
-  alternates: {
-    canonical: '/posts',
-  },
-};
+export async function generateMetadata() {
+  const siteConfig = await getSiteConfig();
+  return {
+    title: 'Kiến thức & Tin tức pháp luật',
+    description: `Tổng hợp bài viết tư vấn, hướng dẫn thủ tục hành chính và chia sẻ kinh nghiệm thực chiến từ đội ngũ luật sư ${siteConfig.name}.`,
+    alternates: {
+      canonical: '/posts',
+    },
+  };
+}
 
 const getAllPublishedPosts = unstable_cache(
   async () => {
@@ -54,18 +57,21 @@ const getAllCategories = unstable_cache(
 export default async function AllPostsPage() {
   let posts = [];
   let categories = [];
+  let siteConfig;
 
   try {
-    [posts, categories] = await Promise.all([
+    [posts, categories, siteConfig] = await Promise.all([
       getAllPublishedPosts(),
       getAllCategories(),
+      getSiteConfig(),
     ]);
   } catch (error) {
     console.error('Failed to load posts:', error);
+    siteConfig = await getSiteConfig();
   }
 
   return (
-    <div className="section-padding" style={{ backgroundColor: '#f8fafc' }}>
+    <div className="section-padding" style={{ backgroundColor: 'var(--bg-light)' }}>
       <div className="container">
         <div style={{ marginBottom: '30px', borderBottom: '1px solid var(--border-color)', paddingBottom: '20px' }}>
           <h1 style={{ fontSize: '2.2rem', color: 'var(--primary)', marginBottom: '10px' }}>

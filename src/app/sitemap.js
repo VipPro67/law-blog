@@ -1,9 +1,10 @@
 import { db } from '@/lib/db';
-import { siteConfig } from '@/lib/siteConfig';
+import { getSiteConfig } from '@/lib/getSiteConfig';
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap() {
+  const siteConfig = await getSiteConfig();
   const baseUrl = siteConfig.url.replace(/\/$/, '');
 
   const staticRoutes = [

@@ -3,9 +3,10 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Phone, MessageSquareText } from 'lucide-react';
-import { siteConfig } from '@/lib/siteConfig';
+import { defaultSiteConfig } from '@/lib/siteConfig';
 
-export default function FloatingContact() {
+export default function FloatingContact({ siteConfig: propSiteConfig }) {
+  const siteConfig = propSiteConfig || defaultSiteConfig;
   const pathname = usePathname();
 
   if (pathname?.startsWith('/admin') || pathname?.startsWith('/login')) {
