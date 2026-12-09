@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Save,
@@ -45,7 +45,50 @@ import {
 
 const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
 
-function ImageUploaderField({ label, value, onChange, hint }) {
+const PREVIEW_PAGE_BY_TARGET = {
+  brand: 'home',
+  hotline: 'home',
+  'site-contact': 'contact',
+  footer: 'home',
+  seo: 'home',
+  'home-hero': 'home',
+  'home-stats': 'home',
+  'home-process': 'home',
+  'home-why': 'home',
+  'home-faqs': 'home',
+  'about-header': 'about',
+  'about-story': 'about',
+  'about-values': 'about',
+  'about-lawyers': 'about',
+  'contact-header': 'contact',
+  'contact-details': 'contact',
+  'contact-quote': 'contact',
+  'contact-map': 'contact',
+};
+
+const PREVIEW_TARGET_LABELS = {
+  brand: 'Thương hiệu trên header',
+  hotline: 'Hotline trên header',
+  'site-contact': 'Thông tin liên hệ',
+  footer: 'Giới thiệu ở footer',
+  seo: 'Mô tả SEO',
+  theme: 'Giao diện chung',
+  'home-hero': 'Banner trang chủ',
+  'home-stats': 'Các con số thống kê',
+  'home-process': 'Quy trình làm việc',
+  'home-why': 'Tại sao chọn chúng tôi',
+  'home-faqs': 'Câu hỏi thường gặp',
+  'about-header': 'Banner trang giới thiệu',
+  'about-story': 'Câu chuyện và sứ mệnh',
+  'about-values': 'Giá trị cốt lõi',
+  'about-lawyers': 'Đội ngũ luật sư',
+  'contact-header': 'Banner trang liên hệ',
+  'contact-details': 'Thông tin văn phòng',
+  'contact-quote': 'Trích dẫn nổi bật',
+  'contact-map': 'Bản đồ và chỉ đường',
+};
+
+function ImageUploaderField({ label, value, onChange, hint, previewTarget }) {
   const [uploading, setUploading] = useState(false);
 
   const handleFileChange = async (e) => {
@@ -73,7 +116,7 @@ function ImageUploaderField({ label, value, onChange, hint }) {
   };
 
   return (
-    <div style={{ marginBottom: '14px' }}>
+    <div data-preview-target={previewTarget} style={{ marginBottom: '14px' }}>
       <label className="form-label" style={{ display: 'block', marginBottom: '6px' }}>
         {label}
       </label>
@@ -176,9 +219,9 @@ function SectionToggle({ enabled, onToggle }) {
   );
 }
 
-function ColorPickerField({ label, value, onChange }) {
+function ColorPickerField({ label, value, onChange, previewTarget }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+    <div data-preview-target={previewTarget} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-dark)' }}>{label}</label>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <input
@@ -215,6 +258,9 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
   const [sectionTab, setSectionTab] = useState('info');
   const [previewPage, setPreviewPage] = useState('home');
   const [showPreview, setShowPreview] = useState(true);
+  const [activePreviewTarget, setActivePreviewTarget] = useState('');
+  const [previewTargetVisible, setPreviewTargetVisible] = useState(true);
+  const previewViewportRef = useRef(null);
   const previewProcessSteps = (settings.processSteps || []).filter(
     (item) => hasText(item?.title) || hasText(item?.desc)
   );
@@ -225,6 +271,54 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
   const previewLawyers = (settings.lawyers || []).filter(
     (item) => hasText(item?.name)
   );
+
+  useEffect(() => {
+    if (!activePreviewTarget || !showPreview) return;
+
+    const viewport = previewViewportRef.current;
+    if (!viewport) return;
+
+    const target = viewport.querySelector(
+      `[data-preview-section="${activePreviewTarget}"]`
+    );
+    setPreviewTargetVisible(Boolean(target));
+
+    if (!target) {
+      viewport.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const viewportRect = viewport.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const targetTop =
+      viewport.scrollTop +
+      targetRect.top -
+      viewportRect.top -
+      (viewport.clientHeight - targetRect.height) / 2;
+
+    viewport.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+  }, [activePreviewTarget, previewPage, showPreview]);
+
+  const handleSettingsFocus = (event) => {
+    const setting = event.target.closest?.('[data-preview-target]');
+    const target = setting?.dataset.previewTarget;
+    if (!target) return;
+
+    setActivePreviewTarget(target);
+    const page = PREVIEW_PAGE_BY_TARGET[target];
+    if (page) setPreviewPage(page);
+  };
+
+  const previewHighlightStyle = (target) =>
+    activePreviewTarget === target
+      ? {
+          outline: '3px solid #f59e0b',
+          outlineOffset: '-3px',
+          boxShadow: '0 0 0 4px rgba(245, 158, 11, 0.22)',
+          position: 'relative',
+          zIndex: 1,
+        }
+      : {};
 
   useEffect(() => {
     if (initialSettings) return;
@@ -247,6 +341,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
   const handleSelectTab = (tabId) => {
     setSectionTab(tabId);
+    setActivePreviewTarget('');
     if (tabId === 'home') setPreviewPage('home');
     if (tabId === 'about') setPreviewPage('about');
     if (tabId === 'contact_page') setPreviewPage('contact');
@@ -466,11 +561,11 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
         </div>
 
         {/* Form Content */}
-        <div style={{ padding: '22px' }}>
+        <div style={{ padding: '22px' }} onFocusCapture={handleSettingsFocus}>
           {/* TAB 1: THÔNG TIN & LIÊN HỆ */}
           {sectionTab === 'info' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div data-preview-target="brand" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Tên ngắn (Brand Name)</label>
                   <input className="form-input" value={settings.name || ''} onChange={(e) => updateField('name', e.target.value)} />
@@ -481,7 +576,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '12px' }}>
+              <div data-preview-target="brand" style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '12px' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Chữ Logo</label>
                   <input className="form-input" value={settings.shortLogo || ''} onChange={(e) => updateField('shortLogo', e.target.value)} maxLength={4} />
@@ -497,26 +592,27 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 value={settings.logoImage}
                 onChange={(val) => updateField('logoImage', val)}
                 hint="Để trống nếu muốn dùng hộp chữ viết tắt mặc định."
+                previewTarget="brand"
               />
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="home-hero" style={{ marginBottom: 0 }}>
                 <label className="form-label">Slogan chính (Dùng ở Hero &amp; Sứ mệnh)</label>
                 <input className="form-input" value={settings.slogan || ''} onChange={(e) => updateField('slogan', e.target.value)} />
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="seo" style={{ marginBottom: 0 }}>
                 <label className="form-label">Mô tả SEO (Meta Description)</label>
                 <textarea className="form-textarea" rows={2} value={settings.description || ''} onChange={(e) => updateField('description', e.target.value)} />
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="footer" style={{ marginBottom: 0 }}>
                 <label className="form-label">Giới thiệu ngắn ở Footer (sau Tên đầy đủ)</label>
                 <textarea className="form-textarea" rows={2} value={settings.footerAbout || ''} onChange={(e) => updateField('footerAbout', e.target.value)} />
               </div>
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div data-preview-target="hotline" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Hotline chính</label>
                   <input className="form-input" value={settings.hotlinePrimary || ''} onChange={(e) => updateField('hotlinePrimary', e.target.value)} />
@@ -527,28 +623,28 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div className="form-group" style={{ marginBottom: 0 }}>
+              <div data-preview-target="site-contact" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="form-group" data-preview-target="site-contact" style={{ marginBottom: 0 }}>
                   <label className="form-label">Email liên hệ</label>
                   <input className="form-input" value={settings.email || ''} onChange={(e) => updateField('email', e.target.value)} />
                 </div>
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group" data-preview-target="contact-details" style={{ marginBottom: 0 }}>
                   <label className="form-label">Giờ làm việc</label>
                   <input className="form-input" value={settings.workingHours || ''} onChange={(e) => updateField('workingHours', e.target.value)} />
                 </div>
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="site-contact" style={{ marginBottom: 0 }}>
                 <label className="form-label">Địa chỉ đầy đủ</label>
                 <input className="form-input" value={settings.address || ''} onChange={(e) => updateField('address', e.target.value)} />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div data-preview-target="site-contact" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Địa chỉ rút gọn</label>
                   <input className="form-input" value={settings.shortAddress || ''} onChange={(e) => updateField('shortAddress', e.target.value)} />
                 </div>
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group" data-preview-target="about-lawyers" style={{ marginBottom: 0 }}>
                   <label className="form-label">Đoàn Luật sư</label>
                   <input className="form-input" value={settings.barAssociation || ''} onChange={(e) => updateField('barAssociation', e.target.value)} />
                 </div>
@@ -558,19 +654,19 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
           {/* TAB 2: GIAO DIỆN CHUNG */}
           {sectionTab === 'theme' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div data-preview-target="theme" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
                 <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Bảng màu Website</h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))', gap: '14px' }}>
-                  <ColorPickerField label="Màu chủ đạo (Primary)" value={settings.theme?.primaryColor} onChange={(v) => updateTheme('primaryColor', v)} />
-                  <ColorPickerField label="Màu phụ (Secondary)" value={settings.theme?.secondaryColor} onChange={(v) => updateTheme('secondaryColor', v)} />
-                  <ColorPickerField label="Màu nhấn (Accent)" value={settings.theme?.accentColor} onChange={(v) => updateTheme('accentColor', v)} />
-                  <ColorPickerField label="Màu nhấn Hover" value={settings.theme?.accentHoverColor} onChange={(v) => updateTheme('accentHoverColor', v)} />
-                  <ColorPickerField label="Nền trang (Background)" value={settings.theme?.bgLightColor} onChange={(v) => updateTheme('bgLightColor', v)} />
-                  <ColorPickerField label="Nền Card" value={settings.theme?.cardBgColor} onChange={(v) => updateTheme('cardBgColor', v)} />
-                  <ColorPickerField label="Chữ chính" value={settings.theme?.textDarkColor} onChange={(v) => updateTheme('textDarkColor', v)} />
-                  <ColorPickerField label="Chữ phụ" value={settings.theme?.textMutedColor} onChange={(v) => updateTheme('textMutedColor', v)} />
-                  <ColorPickerField label="Viền (Border)" value={settings.theme?.borderColor} onChange={(v) => updateTheme('borderColor', v)} />
+                  <ColorPickerField label="Màu chủ đạo (Primary)" value={settings.theme?.primaryColor} onChange={(v) => updateTheme('primaryColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Màu phụ (Secondary)" value={settings.theme?.secondaryColor} onChange={(v) => updateTheme('secondaryColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Màu nhấn (Accent)" value={settings.theme?.accentColor} onChange={(v) => updateTheme('accentColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Màu nhấn Hover" value={settings.theme?.accentHoverColor} onChange={(v) => updateTheme('accentHoverColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Nền trang (Background)" value={settings.theme?.bgLightColor} onChange={(v) => updateTheme('bgLightColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Nền Card" value={settings.theme?.cardBgColor} onChange={(v) => updateTheme('cardBgColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Chữ chính" value={settings.theme?.textDarkColor} onChange={(v) => updateTheme('textDarkColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Chữ phụ" value={settings.theme?.textMutedColor} onChange={(v) => updateTheme('textMutedColor', v)} previewTarget="theme" />
+                  <ColorPickerField label="Viền (Border)" value={settings.theme?.borderColor} onChange={(v) => updateTheme('borderColor', v)} previewTarget="theme" />
                 </div>
               </div>
 
@@ -659,12 +755,13 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
           {/* TAB 3: TRANG CHỦ */}
           {sectionTab === 'home' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div>
+              <div data-preview-target="home-hero">
                 <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Banner Hero Đầu Trang</h4>
                 <ImageUploaderField
                   label="Ảnh nền Hero"
                   value={settings.images?.heroBgImage}
                   onChange={(v) => updateImage('heroBgImage', v)}
+                  previewTarget="home-hero"
                 />
                 <div className="form-group" style={{ marginBottom: '12px' }}>
                   <label className="form-label">
@@ -693,7 +790,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="home-stats">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Các Con số Thống kê</h4>
@@ -739,7 +836,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="home-process">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Quy Trình Làm Việc</h4>
@@ -794,7 +891,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="home-why">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Mục &ldquo;Tại Sao Chọn Chúng Tôi&rdquo;</h4>
@@ -813,6 +910,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                   value={settings.images?.whySectionBgImage}
                   onChange={(v) => updateImage('whySectionBgImage', v)}
                   hint="Để trống để dùng nền xám nhạt mặc định."
+                  previewTarget="home-why"
                 />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                   {(settings.whyChooseUs || []).map((w, idx) => (
@@ -847,7 +945,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="home-faqs">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h4 style={{ fontSize: '0.95rem', color: 'var(--primary)', margin: 0 }}>Câu Hỏi Thường Gặp (FAQ)</h4>
@@ -897,18 +995,19 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
           {/* TAB 4: TRANG GIỚI THIỆU */}
           {sectionTab === 'about' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div>
+              <div data-preview-target="about-header">
                 <h4 style={{ fontSize: '0.95rem', marginBottom: '12px', color: 'var(--primary)' }}>Banner Đầu Trang (/about)</h4>
                 <ImageUploaderField
                   label="Ảnh nền Header Trang Giới thiệu"
                   value={settings.images?.aboutHeaderImage}
                   onChange={(v) => updateImage('aboutHeaderImage', v)}
+                  previewTarget="about-header"
                 />
               </div>
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="about-story">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
                   <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Câu Chuyện &amp; Sứ Mệnh</h4>
                   <SectionToggle enabled={settings.sections?.showAboutStory !== false} onToggle={() => toggleSection('showAboutStory')} />
@@ -960,13 +1059,14 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                     label="Ảnh minh họa bên phải Câu chuyện & Sứ mệnh"
                     value={settings.images?.aboutIntroImage}
                     onChange={(v) => updateImage('aboutIntroImage', v)}
+                    previewTarget="about-story"
                   />
                 </div>
               </div>
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="about-values">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h4 style={{ fontSize: '0.95rem', margin: 0, color: 'var(--primary)' }}>Giá Trị Cốt Lõi</h4>
@@ -1013,7 +1113,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
               <hr style={{ border: 0, borderTop: '1px solid var(--border-color)' }} />
 
-              <div>
+              <div data-preview-target="about-lawyers">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h4 style={{ fontSize: '0.95rem', color: 'var(--primary)', margin: 0 }}>Đội Ngũ Luật Sư</h4>
@@ -1077,8 +1177,9 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 label="Ảnh nền Header Trang Liên hệ (/contact)"
                 value={settings.images?.contactHeaderImage}
                 onChange={(v) => updateImage('contactHeaderImage', v)}
+                previewTarget="contact-header"
               />
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="contact-quote" style={{ marginBottom: 0 }}>
                 <label className="form-label">Câu trích dẫn nổi bật (Quote Box)</label>
                 <textarea
                   className="form-textarea"
@@ -1087,7 +1188,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                   onChange={(e) => updateField('contactQuote', e.target.value)}
                 />
               </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="contact-details" style={{ marginBottom: 0 }}>
                 <label className="form-label">Ghi chú hỗ trợ dưới Giờ làm việc</label>
                 <input
                   className="form-input"
@@ -1095,11 +1196,11 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                   onChange={(e) => updateField('contactSupportNote', e.target.value)}
                 />
               </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="contact-map" style={{ marginBottom: 0 }}>
                 <label className="form-label">Link Google Maps (Nút &ldquo;Mở trên Google Maps&rdquo;)</label>
                 <input className="form-input" value={settings.mapUrl || ''} onChange={(e) => updateField('mapUrl', e.target.value)} />
               </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
+              <div className="form-group" data-preview-target="contact-map" style={{ marginBottom: 0 }}>
                 <label className="form-label">Link nhúng bản đồ (Iframe Embed URL)</label>
                 <input className="form-input" value={settings.mapEmbedUrl || ''} onChange={(e) => updateField('mapEmbedUrl', e.target.value)} />
               </div>
@@ -1115,6 +1216,11 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 600 }}>
               <Eye size={14} color="#d4af37" /> Live Preview (UI thực)
             </span>
+            <span style={{ fontSize: '0.72rem', color: '#cbd5e1', flex: 1, minWidth: '130px' }}>
+              {activePreviewTarget
+                ? `${PREVIEW_TARGET_LABELS[activePreviewTarget] || 'Khu vực xem trước'}${previewTargetVisible ? ' đang được đánh dấu' : ' đang ẩn hoặc chưa có nội dung'}`
+                : 'Chọn trường cài đặt để làm nổi bật khu vực tương ứng'}
+            </span>
             <div style={{ display: 'flex', gap: '4px' }}>
               {[
                 { id: 'home', label: 'Trang chủ' },
@@ -1124,7 +1230,10 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setPreviewPage(p.id)}
+                  onClick={() => {
+                    setPreviewPage(p.id);
+                    setActivePreviewTarget('');
+                  }}
                   style={{
                     padding: '4px 9px',
                     fontSize: '0.75rem',
@@ -1144,6 +1253,8 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
           {/* Preview Viewport */}
           <div
+            ref={previewViewportRef}
+            data-preview-section={['theme', 'seo'].includes(activePreviewTarget) ? activePreviewTarget : undefined}
             style={{
               ...previewThemeVars,
               ...pageBgStyle,
@@ -1152,6 +1263,15 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               maxHeight: '80vh',
               overflowY: 'auto',
               fontSize: '11.5px',
+              ...previewHighlightStyle('theme'),
+              ...previewHighlightStyle('seo'),
+              ...(activePreviewTarget && !previewTargetVisible
+                ? {
+                    outline: '3px solid #f59e0b',
+                    outlineOffset: '-3px',
+                    boxShadow: '0 0 0 4px rgba(245, 158, 11, 0.22)',
+                  }
+                : {}),
             }}
           >
             {/* Header Top */}
@@ -1172,7 +1292,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
             {/* Header Main */}
             <div style={{ backgroundColor: '#ffffff', padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div data-preview-section="brand" style={{ display: 'flex', alignItems: 'center', gap: '8px', ...previewHighlightStyle('brand') }}>
                 <div
                   style={{
                     width: '34px',
@@ -1203,13 +1323,16 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                   <div style={{ fontSize: '9.5px', color: 'var(--text-muted)' }}>{settings.tagline}</div>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div data-preview-section="hotline" style={{ display: 'flex', alignItems: 'center', gap: '6px', ...previewHighlightStyle('hotline') }}>
                 <div style={{ width: '26px', height: '26px', borderRadius: '50%', backgroundColor: 'var(--primary)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Phone size={12} />
                 </div>
                 <div>
                   <div style={{ fontSize: '8.5px', color: 'var(--text-muted)' }}>Hotline tư vấn</div>
                   <div style={{ fontWeight: 700, fontSize: '11px', color: 'var(--primary)' }}>{settings.hotlinePrimary}</div>
+                  {hasText(settings.hotlineSecondary) && (
+                    <div style={{ fontWeight: 700, fontSize: '10px', color: 'var(--primary)' }}>{settings.hotlineSecondary}</div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1228,6 +1351,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
               <>
                 {/* Hero */}
                 <div
+                  data-preview-section="home-hero"
                   style={{
                     backgroundImage: `linear-gradient(rgba(11, 25, 44, ${settings.images?.heroOverlayOpacity || '0.88'}), rgba(7, 16, 28, 0.95)), url("${settings.images?.heroBgImage || ''}")`,
                     backgroundSize: 'cover',
@@ -1235,6 +1359,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                     color: '#ffffff',
                     padding: '32px 16px',
                     textAlign: 'center',
+                    ...previewHighlightStyle('home-hero'),
                   }}
                 >
                   <div style={{ color: 'var(--accent)', fontSize: '9.5px', textTransform: 'uppercase', letterSpacing: '1.8px', fontWeight: 600, marginBottom: '6px' }}>
@@ -1258,7 +1383,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
                 {/* Stats */}
                 {settings.sections?.showStats !== false && (settings.stats || []).length > 0 && (
-                  <div style={{ backgroundColor: 'var(--primary)', color: '#fff', padding: '12px', display: 'grid', gridTemplateColumns: `repeat(${Math.min((settings.stats || []).length, 4)}, 1fr)`, gap: '6px', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+                  <div data-preview-section="home-stats" style={{ backgroundColor: 'var(--primary)', color: '#fff', padding: '12px', display: 'grid', gridTemplateColumns: `repeat(${Math.min((settings.stats || []).length, 4)}, 1fr)`, gap: '6px', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.1)', ...previewHighlightStyle('home-stats') }}>
                     {(settings.stats || []).map((st, i) => (
                       <div key={i}>
                         <div style={{ color: 'var(--accent)', fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '14px' }}>{st.number}</div>
@@ -1304,7 +1429,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
                 {/* Process Steps */}
                 {settings.sections?.showProcess !== false && previewProcessSteps.length > 0 && (
-                  <div style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
+                  <div data-preview-section="home-process" style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)', ...previewHighlightStyle('home-process') }}>
                     <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
                       Quy Trình Làm Việc Chuẩn Mực
                     </div>
@@ -1334,6 +1459,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 {/* Why Choose Us */}
                 {settings.sections?.showWhyChooseUs !== false && (settings.whyChooseUs || []).length > 0 && (
                   <div
+                    data-preview-section="home-why"
                     style={{
                       padding: '16px 14px',
                       backgroundColor: '#f1f5f9',
@@ -1345,6 +1471,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                           }
                         : {}),
                       borderTop: '1px solid var(--border-color)',
+                      ...previewHighlightStyle('home-why'),
                     }}
                   >
                     <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
@@ -1376,7 +1503,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
                 {/* FAQ */}
                 {settings.sections?.showFaqs !== false && (settings.faqs || []).length > 0 && (
-                  <div style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)' }}>
+                  <div data-preview-section="home-faqs" style={{ padding: '16px 14px', backgroundColor: 'var(--card-bg)', borderTop: '1px solid var(--border-color)', ...previewHighlightStyle('home-faqs') }}>
                     <div style={{ fontFamily: 'var(--font-title)', fontSize: '13.5px', fontWeight: 700, color: 'var(--primary)', textAlign: 'center', marginBottom: '10px' }}>
                       Câu Hỏi Thường Gặp
                     </div>
@@ -1407,6 +1534,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
             {previewPage === 'about' && (
               <>
                 <div
+                  data-preview-section="about-header"
                   style={{
                     backgroundImage: `linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.95)), url("${settings.images?.aboutHeaderImage || ''}")`,
                     backgroundSize: 'cover',
@@ -1414,6 +1542,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                     color: '#fff',
                     padding: '26px 16px',
                     textAlign: 'center',
+                    ...previewHighlightStyle('about-header'),
                   }}
                 >
                   <div style={{ fontFamily: 'var(--font-title)', fontSize: '16px', fontWeight: 700, color: 'var(--accent)', marginBottom: '5px' }}>
@@ -1428,7 +1557,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 {settings.sections?.showAboutStory !== false &&
                   ([settings.aboutStoryParagraph1, settings.aboutStoryParagraph2, settings.slogan].some(hasText) ||
                     previewStoryBullets.length > 0) && (
-                  <div style={{ padding: '16px 14px', backgroundColor: '#ffffff', display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '12px', alignItems: 'center' }}>
+                  <div data-preview-section="about-story" style={{ padding: '16px 14px', backgroundColor: '#ffffff', display: 'grid', gridTemplateColumns: '1.1fr 0.9fr', gap: '12px', alignItems: 'center', ...previewHighlightStyle('about-story') }}>
                     <div>
                       <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', marginBottom: '6px' }}>
                         {settings.aboutStoryTitle || 'Câu Chuyện & Sứ Mệnh'}
@@ -1468,7 +1597,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
                 {/* Core Values */}
                 {settings.sections?.showCoreValues !== false && previewCoreValues.length > 0 && (
-                  <div style={{ padding: '16px 14px', backgroundColor: '#f1f5f9' }}>
+                  <div data-preview-section="about-values" style={{ padding: '16px 14px', backgroundColor: '#f1f5f9', ...previewHighlightStyle('about-values') }}>
                     <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', textAlign: 'center', marginBottom: '10px' }}>
                       Giá Trị Cốt Lõi
                     </div>
@@ -1498,7 +1627,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
                 {/* Lawyers */}
                 {settings.sections?.showLawyers !== false && previewLawyers.length > 0 && (
-                  <div style={{ padding: '16px 14px', backgroundColor: '#ffffff' }}>
+                  <div data-preview-section="about-lawyers" style={{ padding: '16px 14px', backgroundColor: '#ffffff', ...previewHighlightStyle('about-lawyers') }}>
                     <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, color: 'var(--primary)', fontSize: '13px', textAlign: 'center', marginBottom: '3px' }}>
                       {settings.aboutTeamTitle || 'Đội Ngũ Luật Sư Sáng Lập'}
                     </div>
@@ -1538,6 +1667,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
             {previewPage === 'contact' && (
               <>
                 <div
+                  data-preview-section="contact-header"
                   style={{
                     backgroundImage: `linear-gradient(rgba(10, 25, 47, 0.85), rgba(10, 25, 47, 0.95)), url("${settings.images?.contactHeaderImage || ''}")`,
                     backgroundSize: 'cover',
@@ -1545,6 +1675,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                     color: '#fff',
                     padding: '26px 16px',
                     textAlign: 'center',
+                    ...previewHighlightStyle('contact-header'),
                   }}
                 >
                   <div style={{ fontFamily: 'var(--font-title)', fontSize: '16px', fontWeight: 700, color: 'var(--accent)', marginBottom: '4px' }}>
@@ -1557,7 +1688,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
 
                 <div style={{ padding: '16px 14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   {/* Info Column */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div data-preview-section="site-contact" style={{ display: 'flex', flexDirection: 'column', gap: '10px', ...previewHighlightStyle('site-contact') }}>
                     <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '13px', color: 'var(--primary)' }}>
                       Thông Tin Văn Phòng
                     </div>
@@ -1567,7 +1698,16 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                       { icon: <Mail size={12} />, title: 'Email', val: settings.email },
                       { icon: <Clock size={12} />, title: 'Giờ Làm Việc', val: `${settings.workingHours} · ${settings.contactSupportNote || ''}` },
                     ].map((row, idx) => (
-                      <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+                      <div
+                        key={idx}
+                        data-preview-section={row.title === 'Giờ Làm Việc' ? 'contact-details' : undefined}
+                        style={{
+                          display: 'flex',
+                          gap: '8px',
+                          alignItems: 'flex-start',
+                          ...previewHighlightStyle(row.title === 'Giờ Làm Việc' ? 'contact-details' : ''),
+                        }}
+                      >
                         <div style={{ width: '24px', height: '24px', borderRadius: '5px', backgroundColor: 'rgba(var(--primary-rgb), 0.06)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           {row.icon}
                         </div>
@@ -1577,7 +1717,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                         </div>
                       </div>
                     ))}
-                    <div style={{ padding: '10px', backgroundColor: 'var(--card-bg)', borderLeft: '3px solid var(--accent)', borderRadius: '0 6px 6px 0', boxShadow: 'var(--card-shadow)', fontStyle: 'italic', fontSize: '9.5px', color: 'var(--primary)' }}>
+                    <div data-preview-section="contact-quote" style={{ padding: '10px', backgroundColor: 'var(--card-bg)', borderLeft: '3px solid var(--accent)', borderRadius: '0 6px 6px 0', boxShadow: 'var(--card-shadow)', fontStyle: 'italic', fontSize: '9.5px', color: 'var(--primary)', ...previewHighlightStyle('contact-quote') }}>
                       &ldquo;{settings.contactQuote}&rdquo;
                     </div>
                   </div>
@@ -1600,7 +1740,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
                 </div>
 
                 {/* Map Bar */}
-                <div style={{ padding: '12px 14px', backgroundColor: '#ffffff', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div data-preview-section="contact-map" style={{ padding: '12px 14px', backgroundColor: '#ffffff', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', ...previewHighlightStyle('contact-map') }}>
                   <div>
                     <div style={{ fontFamily: 'var(--font-title)', fontWeight: 700, fontSize: '11px', color: 'var(--primary)' }}>Chỉ Đường Đến {settings.fullName}</div>
                     <div style={{ fontSize: '8.8px', color: 'var(--text-muted)' }}>{settings.shortAddress || settings.address}</div>
@@ -1615,7 +1755,7 @@ export default function SiteSettingsPanel({ initialSettings, onNotice }) {
             {/* Footer */}
             <div style={{ backgroundColor: 'var(--primary)', color: '#cbd5e1', padding: '14px', fontSize: '9.5px', borderTop: '3px solid var(--accent)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px' }}>
-                <div>
+              <div data-preview-section="footer" style={previewHighlightStyle('footer')}>
                   <div style={{ fontFamily: 'var(--font-title)', color: 'var(--accent)', fontWeight: 700, fontSize: '11px', marginBottom: '4px' }}>
                     {(settings.name || '').toUpperCase()}
                   </div>
